@@ -1,0 +1,92 @@
+-- NetLinks · MySQL / MariaDB (XAMPP). No contiene DROP, TRUNCATE ni datos de usuarios.
+-- Selecciona primero la base de datos en phpMyAdmin si importas este archivo manualmente.
+CREATE TABLE IF NOT EXISTS roles (
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ nombre VARCHAR(20) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS usuarios (
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ rol_id INT UNSIGNED NOT NULL,
+ nombre VARCHAR(80) NOT NULL,
+ apellido VARCHAR(80) NOT NULL,
+ correo VARCHAR(190) NOT NULL UNIQUE,
+ password_hash VARCHAR(255) NOT NULL,
+ password_temporal TINYINT(1) NOT NULL DEFAULT 0,
+ estado ENUM('ACTIVO','INACTIVO') NOT NULL DEFAULT 'ACTIVO',
+ creada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY (rol_id) REFERENCES roles(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS categorias (
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ nombre VARCHAR(80) NOT NULL UNIQUE,
+ descripcion VARCHAR(255) NOT NULL DEFAULT '',
+ estado ENUM('ACTIVO','INACTIVO') NOT NULL DEFAULT 'ACTIVO'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS servicios (
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ profesional_id INT UNSIGNED NOT NULL,
+ categoria_id INT UNSIGNED NOT NULL,
+ titulo VARCHAR(120) NOT NULL,
+ descripcion TEXT NOT NULL,
+ precio DECIMAL(10,2) NOT NULL,
+ estado ENUM('ACTIVO','INACTIVO') NOT NULL DEFAULT 'ACTIVO',
+ creada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY (profesional_id) REFERENCES usuarios(id),
+ FOREIGN KEY (categoria_id) REFERENCES categorias(id),
+ CHECK (precio >= 0),
+ INDEX idx_catalogo (estado, categoria_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS disponibilidad (
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ servicio_id INT UNSIGNED NOT NULL,
+ fecha DATE NOT NULL,
+ hora_inicio TIME NOT NULL,
+ hora_fin TIME NOT NULL,
+ cupos_total SMALLINT UNSIGNED NOT NULL,
+ cupos_disponibles SMALLINT UNSIGNED NOT NULL,
+ estado ENUM('ACTIVO','INACTIVO') NOT NULL DEFAULT 'ACTIVO',
+ FOREIGN KEY (servicio_id) REFERENCES servicios(id),
+ UNIQUE KEY horario_unico (servicio_id, fecha, hora_inicio),
+ CHECK (hora_fin > hora_inicio),
+ CHECK (cupos_total > 0 AND cupos_disponibles <= cupos_total)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS solicitudes (
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ cliente_id INT UNSIGNED NOT NULL,
+ disponibilidad_id INT UNSIGNED NOT NULL,
+ estado ENUM('PENDIENTE','ACEPTADA','COMPLETADA','CANCELADA') NOT NULL DEFAULT 'PENDIENTE',
+ notas VARCHAR(1000) NOT NULL DEFAULT '',
+ creada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY (cliente_id) REFERENCES usuarios(id),
+ FOREIGN KEY (disponibilidad_id) REFERENCES disponibilidad(id),
+ INDEX idx_solicitud_horario (disponibilidad_id, cliente_id, estado)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS resenas (
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ solicitud_id INT UNSIGNED NOT NULL UNIQUE,
+ calificacion TINYINT UNSIGNED NOT NULL,
+ comentario VARCHAR(1000) NOT NULL,
+ creada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY (solicitud_id) REFERENCES solicitudes(id),
+ CHECK (calificacion BETWEEN 1 AND 5)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS bitacora (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ usuario_id INT UNSIGNED NULL,
+ accion VARCHAR(60) NOT NULL,
+ detalle VARCHAR(255) NOT NULL,
+ fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+ INDEX idx_bitacora_fecha (fecha)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO roles (nombre) SELECT 'ADMIN' WHERE NOT EXISTS (SELECT 1 FROM roles WHERE nombre='ADMIN');
+INSERT INTO roles (nombre) SELECT 'PROFESIONAL' WHERE NOT EXISTS (SELECT 1 FROM roles WHERE nombre='PROFESIONAL');
+INSERT INTO roles (nombre) SELECT 'CLIENTE' WHERE NOT EXISTS (SELECT 1 FROM roles WHERE nombre='CLIENTE');
