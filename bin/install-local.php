@@ -17,6 +17,19 @@ try {
     $column = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=? AND TABLE_NAME='usuarios' AND COLUMN_NAME='password_temporal'");
     $column->execute([$c['DB_NAME']]);
     if (!$column->fetchColumn()) $pdo->exec('ALTER TABLE usuarios ADD COLUMN password_temporal TINYINT(1) NOT NULL DEFAULT 0 AFTER password_hash');
+    foreach ([
+        ['usuarios', 'tema_preferencias', 'TEXT NULL'],
+        ['usuarios', 'mostrar_demos', 'TINYINT(1) NOT NULL DEFAULT 1'],
+        ['usuarios', 'foto_perfil', 'VARCHAR(52) NULL'],
+        ['usuarios', 'aprobacion', "ENUM('PENDIENTE','APROBADA','RECHAZADA') NOT NULL DEFAULT 'APROBADA'"],
+        ['usuarios', 'intentos_fallidos', 'TINYINT UNSIGNED NOT NULL DEFAULT 0'],
+        ['usuarios', 'bloqueado_hasta', 'DATETIME NULL'],
+        ['servicios', 'icono', "VARCHAR(20) NOT NULL DEFAULT 'briefcase'"],
+    ] as [$table, $name, $definition]) {
+        $check = $pdo->prepare('SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=? AND TABLE_NAME=? AND COLUMN_NAME=?');
+        $check->execute([$c['DB_NAME'], $table, $name]);
+        if (!$check->fetchColumn()) $pdo->exec("ALTER TABLE `$table` ADD COLUMN `$name` $definition");
+    }
     echo json_encode(['ok'=>true, 'state'=>$exists ? 'existing' : 'new']);
 } catch (Throwable $ex) {
     $auth = $ex instanceof PDOException && in_array((int)($ex->errorInfo[1] ?? 0), [1045,1698], true);

@@ -56,6 +56,17 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(installer.read_env(target / '.env')['DB_PASSWORD'], 'changed')
             self.assertEqual(installer.read_env(target / '.env')['DB_NAME'], 'retained')
 
+    def test_update_preserves_uploaded_photos(self):
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / 'NetLinks'
+            values = installer.settings(target)
+            installer.copy_site(ROOT, target, values)
+            photo = target / 'storage/avatars' / ('a' * 48 + '.jpg')
+            photo.write_bytes(b'uploaded user photo')
+            installer.copy_site(ROOT, target, values)
+            self.assertEqual(photo.read_bytes(), b'uploaded user photo')
+            self.assertIn('Require all denied', (target / 'storage/.htaccess').read_text())
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -15,7 +16,7 @@ import webbrowser
 
 PROJECT = 'NetLinks'
 FILES = ['.htaccess', '.env.example', '.gitignore', 'README.md', 'instalar.py',
-         'app', 'bin', 'database', 'docs', 'public', 'security', 'tests', 'views']
+         'app', 'bin', 'database', 'docs', 'public', 'security', 'storage/.htaccess', 'tests', 'views']
 COLOR = False
 
 
@@ -134,6 +135,26 @@ def validate_site(source: Path, target: Path):
 
 def copy_site(source: Path, target: Path, values: dict[str, str]):
     target.mkdir(exist_ok=True)
+    storage = target / 'storage'
+    avatars = storage / 'avatars'
+    storage.mkdir(exist_ok=True)
+    avatars.mkdir(exist_ok=True)
+    # Nunca copiar ni sobrescribir fotos desde la carpeta de trabajo.
+    # En Unix, una instalación elevada permite escribir al grupo configurado en Apache.
+    if os.name != 'nt' and os.geteuid() == 0:
+        config_file = target.parent.parent / 'etc/httpd.conf'
+        if config_file.is_file():
+            import grp
+            match = re.search(r'^\s*Group\s+(\S+)', config_file.read_text(encoding='utf-8'), re.MULTILINE)
+            if match:
+                group = match.group(1).strip("\"'")
+                try:
+                    gid = int(group[1:]) if group.startswith('#') else grp.getgrnam(group).gr_gid
+                    for directory in (storage, avatars):
+                        os.chown(directory, -1, gid)
+                        directory.chmod(0o2775)
+                except (KeyError, ValueError, OSError):
+                    say('   Aviso: revisa permisos de storage/avatars para el usuario de Apache.', '33')
     for part in FILES:
         origin, destination = source / part, target / part
         if origin.is_dir():

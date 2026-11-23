@@ -2,7 +2,7 @@ Options -Indexes
 DirectoryIndex public/index.php
 RewriteEngine On
 RewriteRule ^$ public/ [R=302,L]
-RewriteRule ^(app|bin|database|docs|security|tests|views)(/|$) - [F,L,NC]
+RewriteRule ^(app|bin|database|docs|security|storage|tests|views)(/|$) - [F,L,NC]
 RewriteRule (^|/)\. - [F,L]
 <FilesMatch "\.(py|pptx|md|sql|example)$">
     Require all denied

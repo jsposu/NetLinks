@@ -3,6 +3,21 @@
 <?php if ($temporary): ?>
 <div class="notice" role="status">Tu contraseña es temporal y está publicada para la demostración. Debes elegir una contraseña personal diferente antes de usar la plataforma.</div>
 <?php endif ?>
+<?php if (!$temporary): ?>
+<section class="panel profile-photo-panel">
+    <?= avatar_markup($u, 'large-avatar') ?>
+    <div>
+        <h2>Tu foto de perfil</h2><p class="muted">Se muestra junto a tu usuario y en tus servicios. Usa una foto que quieras compartir públicamente.</p>
+        <form method="post" enctype="multipart/form-data" class="stack photo-upload-form">
+            <?= csrf() ?><input type="hidden" name="action" value="foto_perfil">
+            <label>Seleccionar foto<input type="file" name="foto" accept="image/jpeg,image/png,image/webp" required aria-describedby="photo-help"></label>
+            <small id="photo-help" class="muted">JPG, PNG o WebP · Máximo 2 MB, 4096 × 4096 y 12 megapíxeles. Se recorta al centro y se guarda como imagen cuadrada de 512 × 512.</small>
+            <button>Guardar foto</button>
+        </form>
+        <?php if ($u['foto_perfil']): ?><form method="post" class="remove-photo-form" data-confirm="¿Eliminar tu foto de perfil y volver a mostrar tus iniciales?"><?= csrf() ?><input type="hidden" name="action" value="foto_perfil"><input type="hidden" name="eliminar" value="1"><button class="text-button danger">Eliminar foto</button></form><?php endif ?>
+    </div>
+</section>
+<?php endif ?>
 <div class="two-columns">
     <?php if (!$temporary): ?>
     <section class="panel">

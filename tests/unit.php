@@ -5,6 +5,38 @@ function ensure(bool $condition, string $message): void { if (!$condition) throw
 ensure(e('<script>"&') === '&lt;script&gt;&quot;&amp;', 'Escape HTML');
 foreach (['Abcdefghijkl1!', 'Ábcdefghijkl1!', 'Prueba#NetLinks2026!', 'A1!' . str_repeat('a',69)] as $value) password_policy($value);
 foreach (require ROOT . '/app/demo-accounts.php' as $account) password_policy($account[4]);
+foreach (require ROOT . '/app/professional-templates.php' as $template) {
+    ensure(!isset($template['password']) && !isset($template['correo']), 'Las demos no contienen cuentas ni claves');
+    ensure(isset(service_icons()[$template['icono']]), 'Icono de plantilla válido');
+}
+ensure(count(theme_presets()) === 6, 'Seis temas disponibles');
+ensure(count(array_filter(theme_presets(),fn($theme) => $theme['modo'] === 'claro')) === 3, 'Tres temas claros');
+ensure(count(array_filter(theme_presets(),fn($theme) => $theme['modo'] === 'oscuro')) === 3, 'Tres temas oscuros');
+ensure(validate_appearance(['preset'=>'vino-oscuro'])['colores']['fondo'] === '#1B1118', 'Vino oscuro validado');
+ensure(validate_appearance(['preset'=>'noche'])['preset'] === 'vino-oscuro', 'Compatibilidad con el tema oscuro anterior');
+ensure(count(service_icons()) >= 40, 'Selector de más de cuarenta iconos');
+ensure(avatar_path('../config.php') === null && avatar_path('file.svg') === null, 'Ruta de avatar limitada a nombres internos seguros');
+$rejected = false;
+try { store_avatar(['error'=>UPLOAD_ERR_NO_FILE]); } catch (DomainException) { $rejected = true; }
+ensure($rejected, 'No se permite subir un avatar vacío');
+$custom = ['preset'=>'personalizado','colores'=>['acento'=>'#8e2243','fondo'=>'#FAF4F2','superficie'=>'#FFFFFF','texto'=>'#4A0E22','destacado'=>'#D9B26F']];
+ensure(validate_appearance($custom)['colores']['acento'] === '#8E2243', 'Normalizar colores');
+foreach ([
+    ['preset'=>'inexistente'],
+    ['preset'=>['noche']],
+    ['preset'=>'personalizado','colores'=>[]],
+    ['preset'=>'personalizado','colores'=>array_replace($custom['colores'], ['texto'=>'url(javascript:alert(1))'])],
+] as $invalid) {
+    $rejected = false;
+    try { validate_appearance($invalid); } catch (DomainException) { $rejected = true; }
+    ensure($rejected, 'Tema o color inseguro rechazado');
+}
+ensure(appearance_for(['tema_preferencias'=>'invalid'])['preset'] === 'vino', 'Preferencias dañadas usan el tema original');
+ensure(str_contains(icon('computer'), '<svg') && !str_contains(icon('<script>'), '<script>'), 'Iconos SVG seguros');
+ensure(LOGIN_MAX_ATTEMPTS === 3 && LOGIN_LOCK_MINUTES === 15, 'Política de bloqueo 3 intentos / 15 minutos');
+ensure(!login_locked(['bloqueado_hasta'=>null]), 'Cuenta sin bloqueo');
+ensure(!login_locked(['bloqueado_hasta'=>date('Y-m-d H:i:s',time()-60)]), 'Bloqueo vencido');
+ensure(login_locked(['bloqueado_hasta'=>date('Y-m-d H:i:s',time()+60)]), 'Bloqueo vigente');
 foreach (['Abcdefghijk1!', 'abcdefghijkl1!', 'ABCDEFGHIJKL1!', 'Abcdefghijklm!', 'Abcdefghijklm1', 'Abcdefghijkl1 ', 'A1!' . str_repeat('a',70), 'Á' . str_repeat('é',34) . 'a1!'] as $value) {
     $rejected = false;
     try { password_policy($value); } catch (DomainException) { $rejected = true; }

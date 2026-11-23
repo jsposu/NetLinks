@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 date_default_timezone_set('America/Panama');
 define('ROOT', dirname(__DIR__));
+require_once ROOT . '/app/appearance.php';
+require_once ROOT . '/app/icons.php';
+require_once ROOT . '/app/auth.php';
+require_once ROOT . '/app/avatars.php';
 
 function config(): array
 {
@@ -58,7 +62,7 @@ function user(): ?array
     if (!$loaded) {
         $loaded = true;
         if (isset($_SESSION['uid'])) {
-            $current = query('SELECT u.*, r.nombre AS rol FROM usuarios u JOIN roles r ON r.id=u.rol_id WHERE u.id=? AND u.estado=\'ACTIVO\'', [$_SESSION['uid']])->fetch() ?: null;
+            $current = query("SELECT u.*, r.nombre AS rol FROM usuarios u JOIN roles r ON r.id=u.rol_id WHERE u.id=? AND u.estado='ACTIVO' AND u.aprobacion='APROBADA' AND (u.bloqueado_hasta IS NULL OR u.bloqueado_hasta<=NOW())", [$_SESSION['uid']])->fetch() ?: null;
             if (!$current) unset($_SESSION['uid']);
         }
     }

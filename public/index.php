@@ -6,12 +6,14 @@ require ROOT . '/app/actions.php';
 $pages = [
     'catalogo'=>['Catálogo de servicios', []], 'detalle'=>['Detalle del servicio', []],
     'login'=>['Iniciar sesión', []], 'registro'=>['Crear una cuenta', []],
+    'ajustes'=>['Ajustes de apariencia', []],
+    'ejemplo'=>['Ejemplo de servicio', []],
     'panel'=>['Mi espacio', ['ADMIN','PROFESIONAL','CLIENTE']],
     'perfil'=>['Mi perfil', ['ADMIN','PROFESIONAL','CLIENTE']],
     'solicitudes'=>['Solicitudes', ['ADMIN','PROFESIONAL','CLIENTE']],
     'servicios'=>['Gestionar servicios', ['ADMIN','PROFESIONAL']],
     'horarios'=>['Horarios y cupos', ['ADMIN','PROFESIONAL']],
-    'usuarios'=>['Usuarios', ['ADMIN']], 'categorias'=>['Categorías', ['ADMIN']],
+    'usuarios'=>['Gestión de Usuarios', ['ADMIN']], 'categorias'=>['Categorías', ['ADMIN']],
     'reportes'=>['Reportes y bitácora', ['ADMIN']],
 ];
 $page = is_string($_GET['page'] ?? null) ? $_GET['page'] : 'catalogo';

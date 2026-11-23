@@ -19,6 +19,15 @@ try {
             }
             audit('MIGRACION_DEMO', "Correo demo actualizado a $email; contraseña personalizada conservada si existía", (int)$account['id']);
         }
+        foreach ([
+            ['cliente@netlinks.pa','CLIENTE','Diego','Torres','Giovani','Sanchez'],
+            ['profesional@netlinks.pa','PROFESIONAL','Valeria','Mendoza','Andres','Sinclair'],
+        ] as [$email,$role,$oldName,$oldSurname,$name,$surname]) {
+            $account = query('SELECT u.*, r.nombre AS rol FROM usuarios u JOIN roles r ON r.id=u.rol_id WHERE u.correo=? FOR UPDATE', [$email])->fetch();
+            if (!$account || $account['rol'] !== $role || $account['nombre'] !== $oldName || $account['apellido'] !== $oldSurname) continue;
+            query('UPDATE usuarios SET nombre=?, apellido=? WHERE id=?', [$name,$surname,$account['id']]);
+            audit('NOMBRE_DEMO', "Nombre de cuenta demo actualizado: $name $surname", (int)$account['id']);
+        }
     });
     echo "Migración demo verificada; no se restablecen contraseñas personalizadas.\n";
 } catch (Throwable $ex) { fwrite(STDERR, $ex->getMessage() . "\n"); exit(1); }

@@ -8,6 +8,7 @@
             <div class="form-grid"><label>Nombre<input name="nombre" maxlength="80" autocomplete="given-name" required></label><label>Apellido<input name="apellido" maxlength="80" autocomplete="family-name" required></label></div>
             <label>Correo electrónico<input type="email" name="correo" maxlength="190" autocomplete="email" required></label>
             <label>Quiero…<select name="rol"><option value="CLIENTE">Contratar servicios · Cliente</option><option value="PROFESIONAL">Ofrecer mi talento · Profesional</option></select></label>
+            <small class="muted">Las cuentas profesionales necesitan aprobación del administrador antes de iniciar sesión. Las cuentas de cliente no requieren aprobación.</small>
             <label>Contraseña<input type="password" name="password" minlength="14" maxlength="72" pattern="(?=.*\p{Lu})(?=.*\p{Ll})(?=.*[0-9])(?=.*[^\p{L}\p{N}\s]).{14,}" autocomplete="new-password" required aria-describedby="password-help"></label>
             <small id="password-help" class="muted"><?= e(password_requirements()) ?></small>
             <button>Crear mi cuenta ↗</button>

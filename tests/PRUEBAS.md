@@ -6,6 +6,13 @@ Ejecuta en una instalación local de prueba. No hagas pruebas de seguridad en se
 | --- | --- | --- |
 | Registro | Crea cliente y profesional, prueba correo repetido | Registro válido y rechazo del duplicado; no es posible registrarse como ADMIN |
 | Login | Credenciales correctas/incorrectas; usuario inactivo | Inicio válido, mensaje genérico y denegación del inactivo |
+| Aprobación profesional | Registra profesional intentando enviar aprobación por POST; intenta login/publicación antes de aprobación | Registro PENDIENTE, sin sesión ni publicaciones; no puede autoaprobarse |
+| Gestión de aprobación | ADMIN rechaza, aprueba o vuelve a dejar pendiente; prueba desde rol cliente | Solo ADMIN modifica; aprobación permite acceso, retirada invalida sesiones; filtros Pendientes y Bloqueados operativos |
+| Bloqueo 3/15 | Tres fallos con navegadores distintos, luego contraseña correcta | Contador persistente y bloqueo de 15 minutos; cambiar cookies no lo evita; intentos bloqueados no alargan el plazo |
+| Desbloqueo | ADMIN desbloquea o espera el vencimiento simulado en base desechable | Contador reiniciado; login correcto permitido; no aprueba ni reactiva cuentas |
+| Bloqueo concurrente | Tres fallos simultáneos de la misma cuenta | Contador 3, sin pérdida de incrementos; bloqueo vigente |
+| Nombres demo | Migra Diego Torres y Valeria Mendoza | Giovani Sanchez y Andres Sinclair, mismos IDs, hashes e historial; nombres ya personalizados conservados |
+| Fuente de sistema | Revisa títulos, textos, botones y formularios | Misma pila estilo Apple; San Francisco cuando el dispositivo la ofrece y alternativa local en otros |
 | Roles | Como cliente visita `?page=usuarios` y envía acción `categoria` | Acceso denegado por el servidor |
 | Propiedad | Profesional B intenta editar servicio/horario del profesional A cambiando IDs | Rechazo; datos intactos |
 | Búsqueda | Título parcial + categoría; texto sin coincidencias | Lista filtrada, paginación y estado vacío |
@@ -31,5 +38,20 @@ Ejecuta en una instalación local de prueba. No hagas pruebas de seguridad en se
 | Reportes | Entra como ADMIN después de crear/cancelar/reservar | Conteos coherentes; acciones en bitácora sin contraseñas |
 | Reinstalación | Cambia contraseña y un título; ejecuta instalador otra vez | Datos, hash y configuración conservados; código actualizado |
 | Móvil / teclado | Ancho 375px, 768px y escritorio; tabulador y menú | Sin pérdida de acciones, etiquetas visibles y foco identificable |
+| Temas | Abre Ajustes y selecciona Vino, Bosque y Océano en sus versiones clara y oscura | Exactamente tres claros y tres oscuros, con vista previa inmediata de fondo, tarjetas, texto, iconos y botones |
+| Colores | Cambia un selector de color, guarda y recarga; prueba Restablecer | Tema personalizado persistente y regreso al tema original al guardar; aviso de contraste bajo cuando corresponda |
+| Tema por cuenta | Guarda tema en una cuenta, ingresa con otra y vuelve a la primera en otra sesión | Cada cuenta conserva únicamente sus propias preferencias |
+| Tema invitado | Sin sesión guarda un tema, recarga y navega al catálogo | Guardado en navegador sin modificar preferencias de cuentas |
+| Colores maliciosos | POST directo con CSS arbitrario o un identificador de tema desconocido | Rechazo sin cambios ni ejecución de CSS |
+| Tres demos sin cuentas | Consulta los ejemplos de Henry, Paul y Omar y revisa usuarios/servicios | No crea cuentas ni ofertas; los detalles no admiten reservas |
+| Usar plantilla | Profesional carga cada ejemplo desde Mis servicios y luego publica uno personalizado | Cargar no escribe en base; publicar crea solo una oferta bajo la cuenta propia |
+| Quitar demos | Profesional pulsa Quitar todos los ejemplos; entra con otro usuario y luego restaura | Preferencia personal persistente, otras cuentas y servicios reales intactos; restauración posible |
+| Actualización | Cambia título, icono, precio y estado de tu oferta; oculta demos y reinstala | Ofertas, preferencias e historial conservados |
+| Crear categoría | Profesional elige nueva categoría en su servicio, completa nombre y guarda; repite un nombre activo | Categoría y servicio guardados juntos, sin duplicados; no habilita edición global de categorías |
+| Categoría desactivada | Intenta crear desde servicio un nombre de categoría desactivada | Rechazo sin reactivarla ni guardar el servicio |
+| Iconos ampliados | Selecciona distintos iconos del catálogo y guarda | 45 opciones sin descripción visible, con etiquetas accesibles; identificadores arbitrarios rechazados |
+| Foto de perfil | Cliente/profesional sube PNG/JPG/WebP, reemplaza y elimina | JPEG interno 512 × 512, visible en perfil/cabecera/servicios; cambio propio únicamente y retorno a iniciales al eliminar |
+| Foto inválida | PHP disfrazado de JPG, SVG, archivo mayor de 2 MB, dimensiones excesivas o POST sin CSRF | Rechazo sin cambiar la foto anterior ni dejar archivos de esas cargas |
+| Fotos al actualizar | Vuelve a ejecutar instalación con foto existente | Registro y archivo conservados; no se copian fotos de la carpeta de trabajo |
 
-`tests/run.py` comprueba sintaxis PHP, validaciones y comportamiento del instalador con carpetas temporales. `tests/integration.py` levanta MariaDB y PHP aislados y recorre flujos HTTP reales; no usa la base de XAMPP. La revisión visual y de accesibilidad sigue siendo manual.
+`tests/run.py` comprueba sintaxis PHP/Python, validaciones y comportamiento del instalador con carpetas temporales. `tests/integration.py` levanta MariaDB y PHP aislados y recorre flujos HTTP reales; no usa la base de XAMPP. Con `--browser` añade pruebas Playwright/Chromium de temas, colores, persistencia y móvil, con capturas opcionales. La revisión completa de accesibilidad sigue siendo manual.
