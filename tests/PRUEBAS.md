@@ -53,5 +53,11 @@ Ejecuta en una instalación local de prueba. No hagas pruebas de seguridad en se
 | Foto de perfil | Cliente/profesional sube PNG/JPG/WebP, reemplaza y elimina | JPEG interno 512 × 512, visible en perfil/cabecera/servicios; cambio propio únicamente y retorno a iniciales al eliminar |
 | Foto inválida | PHP disfrazado de JPG, SVG, archivo mayor de 2 MB, dimensiones excesivas o POST sin CSRF | Rechazo sin cambiar la foto anterior ni dejar archivos de esas cargas |
 | Fotos al actualizar | Vuelve a ejecutar instalación con foto existente | Registro y archivo conservados; no se copian fotos de la carpeta de trabajo |
+| Cuentas separadas | Revisa tablas y repite ID 1 en ADMIN, PROFESIONAL y CLIENTE | Solo existen tres tablas activas de cuentas; las sesiones y operaciones no mezclan tipos |
+| Nombres de FK | Consulta information_schema.key_column_usage | Cada FK activa tiene el mismo nombre que la PK referenciada |
+| Correo entre tablas | Registra correo de profesional como cliente, también simultáneamente | Rechazo del duplicado entre tipos; vista unificada con una sola cuenta por correo |
+| Cambio de tipo | ADMIN mueve una cuenta sin servicios/solicitudes | Cambia de tabla, conserva hash/preferencias/bitácora, invalida sesión del tipo anterior; no mueve cuentas con negocio asociado |
+| Migración completa | Carga fixture v1 con historial y ejecuta instalador | IDs, claves, estados, fotos, atenciones y reseñas conservados; originales archivados, FK nuevas consistentes |
+| Migración inválida | Cuenta ADMIN dueña de servicio o staging distinto del original | Detención sin borrar originales ni publicar datos incompletos |
 
 `tests/run.py` comprueba sintaxis PHP/Python, validaciones y comportamiento del instalador con carpetas temporales. `tests/integration.py` levanta MariaDB y PHP aislados y recorre flujos HTTP reales; no usa la base de XAMPP. Con `--browser` añade pruebas Playwright/Chromium de temas, colores, persistencia y móvil, con capturas opcionales. La revisión completa de accesibilidad sigue siendo manual.

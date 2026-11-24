@@ -1,12 +1,13 @@
 <?php
 require_role(['ADMIN']);
-$users = query('SELECT r.nombre, COUNT(u.id) AS total FROM roles r LEFT JOIN usuarios u ON u.rol_id=r.id GROUP BY r.id,r.nombre')->fetchAll();
+$users = [];
+foreach (ACCOUNT_TABLES as $role=>$table) $users[] = ['nombre'=>$role,'total'=>query("SELECT COUNT(*) FROM $table")->fetchColumn()];
 $states = query('SELECT estado,COUNT(*) AS total FROM solicitudes GROUP BY estado')->fetchAll();
-$services = query('SELECT c.nombre, COUNT(s.id) AS total FROM categorias c LEFT JOIN servicios s ON s.categoria_id=c.id GROUP BY c.id,c.nombre ORDER BY total DESC')->fetchAll();
+$services = query('SELECT c.nombre, COUNT(s.id_servicio) AS total FROM categorias c LEFT JOIN servicios s ON s.id_categoria=c.id_categoria GROUP BY c.id_categoria,c.nombre ORDER BY total DESC')->fetchAll();
 $reviews = query('SELECT COUNT(*) AS total, AVG(calificacion) AS promedio FROM resenas')->fetch();
 $number = max(1,(int)($_GET['pagina'] ?? 1));
 $total = (int)query('SELECT COUNT(*) FROM bitacora')->fetchColumn(); $last = max(1,(int)ceil($total/25)); $number = min($number,$last); $offset = ($number-1)*25;
-$logs = query("SELECT b.*, u.nombre, u.apellido FROM bitacora b LEFT JOIN usuarios u ON u.id=b.usuario_id ORDER BY b.id DESC LIMIT 25 OFFSET $offset")->fetchAll();
+$logs = query("SELECT b.*, COALESCE(a.nombre,p.nombre,c.nombre) AS nombre, COALESCE(a.apellido,p.apellido,c.apellido) AS apellido FROM bitacora b LEFT JOIN usuario_admin a ON a.id_usuario_admin=b.id_usuario_admin LEFT JOIN usuario_profesional p ON p.id_usuario_profesional=b.id_usuario_profesional LEFT JOIN usuario_cliente c ON c.id_usuario_cliente=b.id_usuario_cliente ORDER BY b.id_bitacora DESC LIMIT 25 OFFSET $offset")->fetchAll();
 ?>
 <div class="page-heading"><div><span class="eyebrow">ADMINISTRACIÓN / VISIÓN GENERAL</span><h1>Cada conexión cuenta.</h1><p class="muted">Reportes básicos y trazabilidad de las acciones de la plataforma.</p></div></div>
 <div class="stats-grid"><?php foreach ($users as $u): ?><article class="panel stat"><span><?= e($u['nombre']) ?></span><strong><?= $u['total'] ?></strong><small>Cuentas registradas (todos los estados)</small></article><?php endforeach ?></div>

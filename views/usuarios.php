@@ -1,15 +1,16 @@
 <?php
 $admin = require_role(['ADMIN']); $id = max(0,(int)($_GET['id'] ?? 0));
-$edit = $id ? query('SELECT u.*, r.nombre AS rol FROM usuarios u JOIN roles r ON r.id=u.rol_id WHERE u.id=?',[$id])->fetch() : null;
+$type = is_string($_GET['tipo'] ?? null) ? $_GET['tipo'] : '';
+$edit = $id && isset(ACCOUNT_TABLES[$type]) ? account_find($type,$id) : null;
 if ($id && !$edit) throw new DomainException('Usuario no encontrado.');
 $filter = is_string($_GET['filtro'] ?? null) ? $_GET['filtro'] : 'todos';
 $where = match ($filter) {
-    'pendientes' => " WHERE r.nombre='PROFESIONAL' AND u.aprobacion='PENDIENTE'",
+    'pendientes' => " WHERE u.rol='PROFESIONAL' AND u.aprobacion='PENDIENTE'",
     'bloqueados' => ' WHERE u.bloqueado_hasta>NOW()',
     default => '',
 };
-$users = query('SELECT u.*, r.nombre AS rol FROM usuarios u JOIN roles r ON r.id=u.rol_id' . $where . " ORDER BY (u.aprobacion='PENDIENTE') DESC, u.id DESC")->fetchAll();
-$counts = query("SELECT COUNT(*) AS total, COALESCE(SUM(r.nombre='PROFESIONAL' AND u.aprobacion='PENDIENTE'),0) AS pendientes, COALESCE(SUM(u.bloqueado_hasta>NOW()),0) AS bloqueados FROM usuarios u JOIN roles r ON r.id=u.rol_id")->fetch();
+$users = query('SELECT u.* FROM vista_usuarios u' . $where . " ORDER BY (u.aprobacion='PENDIENTE') DESC, u.rol, u.id DESC")->fetchAll();
+$counts = query("SELECT COUNT(*) AS total, COALESCE(SUM(u.rol='PROFESIONAL' AND u.aprobacion='PENDIENTE'),0) AS pendientes, COALESCE(SUM(u.bloqueado_hasta>NOW()),0) AS bloqueados FROM vista_usuarios u")->fetch();
 ?>
 <div class="page-heading"><div><span class="eyebrow">Administración</span><h1>Gestión de Usuarios</h1><p class="muted">Crea y edita cuentas, aprueba profesionales y gestiona sus accesos. Desactivar conserva el historial.</p></div><?= icon('settings', 'heading-icon') ?></div>
 <div class="stats-grid">
@@ -21,7 +22,7 @@ $counts = query("SELECT COUNT(*) AS total, COALESCE(SUM(r.nombre='PROFESIONAL' A
     <section class="panel">
         <h2><?= $edit ? 'Editar usuario #' . $id : 'Crear usuario' ?></h2>
         <form method="post" class="stack">
-            <?= csrf() ?><input type="hidden" name="action" value="usuario"><input type="hidden" name="id" value="<?= $id ?>">
+            <?= csrf() ?><input type="hidden" name="action" value="usuario"><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="tipo_usuario" value="<?= e($edit['rol'] ?? '') ?>">
             <div class="form-grid"><label>Nombre<input name="nombre" maxlength="80" value="<?= e($edit['nombre'] ?? '') ?>" required></label><label>Apellido<input name="apellido" maxlength="80" value="<?= e($edit['apellido'] ?? '') ?>" required></label></div>
             <label>Correo<input type="email" name="correo" maxlength="190" value="<?= e($edit['correo'] ?? '') ?>" required></label>
             <div class="form-grid">
@@ -41,8 +42,8 @@ $counts = query("SELECT COUNT(*) AS total, COALESCE(SUM(r.nombre='PROFESIONAL' A
             <?php if (login_locked($edit)): ?>Bloqueada hasta <?= e($edit['bloqueado_hasta']) ?> (Panamá).<?php endif ?>
         </p>
         <div class="actions">
-            <form method="post"><?= csrf() ?><input type="hidden" name="action" value="acceso_usuario"><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="operacion" value="desbloquear"><button class="secondary small">Desbloquear / reiniciar intentos</button></form>
-            <?php if ($id !== (int)$admin['id']): ?><form method="post" data-confirm="¿Bloquear el acceso de esta cuenta durante 15 minutos?"><?= csrf() ?><input type="hidden" name="action" value="acceso_usuario"><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="operacion" value="bloquear"><button class="secondary small">Bloquear 15 minutos</button></form><?php endif ?>
+            <form method="post"><?= csrf() ?><input type="hidden" name="action" value="acceso_usuario"><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="tipo_usuario" value="<?= e($type) ?>"><input type="hidden" name="operacion" value="desbloquear"><button class="secondary small">Desbloquear / reiniciar intentos</button></form>
+            <?php if ($type !== 'ADMIN' || $id !== (int)$admin['id']): ?><form method="post" data-confirm="¿Bloquear el acceso de esta cuenta durante 15 minutos?"><?= csrf() ?><input type="hidden" name="action" value="acceso_usuario"><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="tipo_usuario" value="<?= e($type) ?>"><input type="hidden" name="operacion" value="bloquear"><button class="secondary small">Bloquear 15 minutos</button></form><?php endif ?>
         </div>
         <?php endif ?>
     </section>
@@ -63,7 +64,7 @@ $counts = query("SELECT COUNT(*) AS total, COALESCE(SUM(r.nombre='PROFESIONAL' A
                     <small><?= $locked || empty($account['bloqueado_hasta']) ? (int)$account['intentos_fallidos'] : 0 ?>/3 intentos fallidos</small>
                 </td>
                 <td><div class="user-actions">
-                    <a href="<?= e(url('usuarios',['id'=>$account['id']])) ?>">Editar →</a>
+                    <a href="<?= e(url('usuarios',['id'=>$account['id'],'tipo'=>$account['rol']])) ?>">Editar →</a>
                     <?php if ($account['rol'] === 'PROFESIONAL' && $account['aprobacion'] !== 'APROBADA'): ?>
                         <form method="post"><?= csrf() ?><input type="hidden" name="action" value="aprobacion_profesional"><input type="hidden" name="id" value="<?= $account['id'] ?>"><input type="hidden" name="aprobacion" value="APROBADA"><button class="small secondary">Aprobar</button></form>
                     <?php endif ?>
@@ -71,7 +72,7 @@ $counts = query("SELECT COUNT(*) AS total, COALESCE(SUM(r.nombre='PROFESIONAL' A
                         <form method="post" data-confirm="¿Rechazar esta solicitud de cuenta profesional?"><?= csrf() ?><input type="hidden" name="action" value="aprobacion_profesional"><input type="hidden" name="id" value="<?= $account['id'] ?>"><input type="hidden" name="aprobacion" value="RECHAZADA"><button class="small secondary">Rechazar</button></form>
                     <?php endif ?>
                     <?php if ($locked || (int)$account['intentos_fallidos'] > 0): ?>
-                        <form method="post"><?= csrf() ?><input type="hidden" name="action" value="acceso_usuario"><input type="hidden" name="id" value="<?= $account['id'] ?>"><input type="hidden" name="operacion" value="desbloquear"><button class="small secondary"><?= $locked ? 'Desbloquear' : 'Reiniciar intentos' ?></button></form>
+                        <form method="post"><?= csrf() ?><input type="hidden" name="action" value="acceso_usuario"><input type="hidden" name="id" value="<?= $account['id'] ?>"><input type="hidden" name="tipo_usuario" value="<?= e($account['rol']) ?>"><input type="hidden" name="operacion" value="desbloquear"><button class="small secondary"><?= $locked ? 'Desbloquear' : 'Reiniciar intentos' ?></button></form>
                     <?php endif ?>
                 </div></td>
             </tr>

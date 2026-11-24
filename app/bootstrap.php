@@ -7,6 +7,7 @@ require_once ROOT . '/app/appearance.php';
 require_once ROOT . '/app/icons.php';
 require_once ROOT . '/app/auth.php';
 require_once ROOT . '/app/avatars.php';
+require_once ROOT . '/app/accounts.php';
 
 function config(): array
 {
@@ -61,10 +62,11 @@ function user(): ?array
     static $loaded = false, $current = null;
     if (!$loaded) {
         $loaded = true;
-        if (isset($_SESSION['uid'])) {
-            $current = query("SELECT u.*, r.nombre AS rol FROM usuarios u JOIN roles r ON r.id=u.rol_id WHERE u.id=? AND u.estado='ACTIVO' AND u.aprobacion='APROBADA' AND (u.bloqueado_hasta IS NULL OR u.bloqueado_hasta<=NOW())", [$_SESSION['uid']])->fetch() ?: null;
-            if (!$current) unset($_SESSION['uid']);
+        if (isset($_SESSION['uid'], $_SESSION['rol']) && isset(ACCOUNT_TABLES[$_SESSION['rol']])) {
+            $current = account_find($_SESSION['rol'], (int)$_SESSION['uid']);
+            if ($current && ($current['estado'] !== 'ACTIVO' || $current['aprobacion'] !== 'APROBADA' || login_locked($current))) $current = null;
         }
+        if (!$current) unset($_SESSION['uid'], $_SESSION['rol']);
     }
     return $current;
 }
@@ -119,9 +121,12 @@ function password_requirements(): string
     return 'La contraseña debe tener al menos 14 caracteres, una mayúscula, una minúscula, un número y un carácter especial (no un espacio). Máximo 72 bytes.';
 }
 
-function audit(string $action, string $detail, ?int $uid = null): void
+function audit(string $action, string $detail, ?array $actor = null): void
 {
-    query('INSERT INTO bitacora (usuario_id, accion, detalle) VALUES (?, ?, ?)', [$uid ?? ($_SESSION['uid'] ?? null), $action, $detail]);
+    $actor ??= isset($_SESSION['uid'],$_SESSION['rol']) ? ['id'=>(int)$_SESSION['uid'],'rol'=>$_SESSION['rol']] : null;
+    $ids = ['ADMIN'=>null,'PROFESIONAL'=>null,'CLIENTE'=>null];
+    if ($actor) { account_table($actor['rol']); $ids[$actor['rol']] = $actor['id']; }
+    query('INSERT INTO bitacora (id_usuario_admin,id_usuario_profesional,id_usuario_cliente,accion,detalle) VALUES (?,?,?,?,?)', [...array_values($ids),$action,$detail]);
 }
 
 function transaction(callable $callback): mixed
@@ -133,8 +138,8 @@ function transaction(callable $callback): mixed
 
 function service_owned(int $id, array $u, bool $lock = false): array
 {
-    $s = query('SELECT * FROM servicios WHERE id=?' . ($lock ? ' FOR UPDATE' : ''), [$id])->fetch();
-    if (!$s || ($u['rol'] !== 'ADMIN' && (int)$s['profesional_id'] !== (int)$u['id'])) throw new DomainException('El servicio no existe o no te pertenece.');
+    $s = query('SELECT *, id_servicio AS id FROM servicios WHERE id_servicio=?' . ($lock ? ' FOR UPDATE' : ''), [$id])->fetch();
+    if (!$s || ($u['rol'] !== 'ADMIN' && (int)$s['id_usuario_profesional'] !== (int)$u['id'])) throw new DomainException('El servicio no existe o no te pertenece.');
     return $s;
 }
 

@@ -17,7 +17,7 @@ Para trabajar directamente desde la carpeta de código, copia `.env.example` a `
 ## Actualizar una instalación anterior
 
 1. Respalda la base y `storage/avatars/`.
-2. Ejecuta el comando anterior con las credenciales existentes para añadir las columnas de contraseña temporal, apariencia, iconos, aprobación, bloqueo y foto que falten.
+2. Cierra el uso del sitio y ejecuta el comando anterior con las credenciales existentes. Detecta el modelo v1 y lo migra a `usuario_admin`, `usuario_profesional` y `usuario_cliente`, con todas las FK renombradas. Los originales quedan como `respaldo_v1_*`.
 3. Ejecuta:
 
 ```bash
@@ -25,7 +25,9 @@ Para trabajar directamente desde la carpeta de código, copia `.env.example` a `
 /opt/lampp/bin/php bin/check-install.php
 ```
 
-No basta con reimportar `schema.sql`: `CREATE TABLE IF NOT EXISTS` no añade columnas a tablas existentes. Las contraseñas personalizadas no se invalidan; la nueva política se exige al crear o cambiar una clave.
+No reimportes `schema.sql` sobre el modelo anterior: `CREATE TABLE IF NOT EXISTS` no transforma sus relaciones. Usa el instalador, que valida y migra los datos. Las contraseñas personalizadas no se invalidan; las sesiones antiguas deben volver a ingresar para incluir el tipo de cuenta.
+
+Si el preflight informa servicios de ADMIN, reasigna su `profesional_id` a un usuario de rol PROFESIONAL en la base v1 antes de reintentar, conservando el ID del servicio y sus atenciones. Si aparecen tablas `migracion_v2_*` con datos distintos, no las borres ni sobrescribas automáticamente: revisa el estado y tus respaldos según [Actualizaciones](ACTUALIZACIONES.md).
 
 Consulta [Actualizaciones](ACTUALIZACIONES.md) para ver exactamente qué conserva o modifica cada script.
 

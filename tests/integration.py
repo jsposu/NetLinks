@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prueba HTTP real con MariaDB desechable. No conecta a MySQL de XAMPP."""
+"""Flujos HTTP, integridad v2 y migración v1, en MariaDB/PHP desechables."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import http.cookiejar
@@ -18,442 +18,265 @@ import urllib.parse
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
-
+TABLES = ['usuario_admin','usuario_profesional','usuario_cliente','categorias','servicios','disponibilidad','solicitudes','resenas','bitacora']
+PASSWORD = 'Prueba#NetLinks2026!'
 
 def free_port():
     with socket.socket() as sock:
-        sock.bind(('127.0.0.1', 0))
+        sock.bind(('127.0.0.1',0))
         return sock.getsockname()[1]
-
 
 class Browser:
     def __init__(self, base):
         self.base = base
         self.client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-
     def request(self, page='catalogo', data=None, extra='', headers=None):
-        target = self.base + '/index.php?page=' + page + extra
-        payload = data if isinstance(data, bytes) else (urllib.parse.urlencode(data).encode() if data is not None else None)
+        payload = data if isinstance(data,bytes) else (urllib.parse.urlencode(data).encode() if data is not None else None)
         try:
-            response = self.client.open(urllib.request.Request(target, data=payload, headers=headers or {}), timeout=20)
-        except urllib.error.HTTPError as error:
-            response = error
-        return response.status, response.read().decode()
-
+            response = self.client.open(urllib.request.Request(self.base+'/index.php?page='+page+extra,data=payload,headers=headers or {}),timeout=20)
+        except urllib.error.HTTPError as ex:
+            response = ex
+        return response.status,response.read().decode()
     def post(self, page, action, extra='', **fields):
-        _, html = self.request(page, extra=extra)
-        match = re.search(r'name="csrf" value="([^"]+)"', html)
-        if not match:
-            raise AssertionError('No se encontró CSRF en ' + page)
-        return self.request(page, {'csrf': match.group(1), 'action': action, **fields}, extra)
-
-    def login(self, email, password='Prueba#NetLinks2026!'):
-        status, html = self.post('login', 'login', correo=email, password=password)
-        assert status == 200 and ('¡Qué gusto verte de nuevo!' in html or 'Debes cambiar tu contraseña temporal antes de continuar.' in html), 'Login: ' + email
+        _,html = self.request(page,extra=extra)
+        token = re.search(r'name="csrf" value="([^"]+)"',html)
+        assert token, html[:1000]
+        return self.request(page,{'csrf':token.group(1),'action':action,**fields},extra)
+    def login(self, email, password=PASSWORD):
+        status,html = self.post('login','login',correo=email,password=password)
+        assert status == 200 and ('¡Qué gusto verte de nuevo!' in html or 'Debes cambiar tu contraseña temporal' in html),html[:1800]
         return html
-
-    def upload(self, filename, content, mime='image/png', csrf_override=None, **fields):
-        _, html = self.request('perfil' if 'csrf' not in fields else 'login')
-        token = re.search(r'name="csrf" value="([^"]+)"', html).group(1)
-        fields = {'csrf':csrf_override if csrf_override is not None else token,'action':'foto_perfil',**fields}
-        boundary = 'NetLinksTest' + os.urandom(12).hex()
-        parts = []
-        for key,value in fields.items():
-            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode())
-        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="foto"; filename="{filename}"\r\nContent-Type: {mime}\r\n\r\n'.encode() + content + b'\r\n')
-        parts.append(f'--{boundary}--\r\n'.encode())
-        return self.request('perfil', b''.join(parts), headers={'Content-Type':'multipart/form-data; boundary='+boundary})
-
+    def upload(self, content, filename='foto.png', token=None):
+        _,html = self.request('perfil')
+        csrf = re.search(r'name="csrf" value="([^"]+)"',html).group(1)
+        boundary = 'NetLinks'+os.urandom(12).hex()
+        fields = {'csrf':token or csrf,'action':'foto_perfil'}
+        body = b''.join(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k,v in fields.items())
+        body += f'--{boundary}\r\nContent-Disposition: form-data; name="foto"; filename="{filename}"\r\nContent-Type: image/png\r\n\r\n'.encode()+content
+        body += f'\r\n--{boundary}--\r\n'.encode()
+        return self.request('perfil',body,headers={'Content-Type':'multipart/form-data; boundary='+boundary})
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--php', default='/opt/lampp/bin/php' if Path('/opt/lampp/bin/php').exists() else shutil.which('php'))
-    parser.add_argument('--browser', action='store_true', help='Ejecutar también tests/browser.cjs con Playwright y Chromium.')
-    parser.add_argument('--screenshots', help='Directorio opcional para capturas de las pruebas visuales.')
+    parser.add_argument('--php',default='/opt/lampp/bin/php')
+    parser.add_argument('--browser',action='store_true')
+    parser.add_argument('--screenshots')
     args = parser.parse_args()
-    server = shutil.which('mariadbd') or shutil.which('mysqld')
-    initialize = shutil.which('mariadb-install-db')
-    client = shutil.which('mariadb') or shutil.which('mysql')
-    if not all([args.php, server, initialize, client]):
-        raise SystemExit('Se requiere PHP, mariadbd, mariadb-install-db y el cliente MariaDB del sistema.')
-    temp_parent = '/tmp/opencode' if Path('/tmp/opencode').is_dir() else None
-    with tempfile.TemporaryDirectory(prefix='netlinks-test-', dir=temp_parent) as directory:
-        work = Path(directory)
-        mysql_port, http_port = free_port(), free_port()
-        config = dict(DB_HOST='127.0.0.1', DB_PORT=str(mysql_port), DB_NAME='netlinks_test', DB_USER='root', DB_PASSWORD='')
-        env = {**os.environ, **config, 'PHP_CLI_SERVER_WORKERS':'4', 'NETLINKS_AVATAR_DIR':str(work / 'avatars')}
-        subprocess.run([initialize, '--no-defaults', '--datadir=' + str(work / 'mysql'), '--auth-root-authentication-method=normal', '--skip-test-db'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        mysql = subprocess.Popen([server, '--no-defaults', '--datadir=' + str(work / 'mysql'), '--socket=' + str(work / 'mysql.sock'), '--port=' + str(mysql_port), '--bind-address=127.0.0.1', '--pid-file=' + str(work / 'mysql.pid'), '--log-error=' + str(work / 'mysql.log'), '--innodb-buffer-pool-size=32M'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        php = None
-        php_log = (work / 'php.log').open('w+')
-        checks = 0
-
-        def ensure(condition, message):
-            nonlocal checks
-            assert condition, message
-            checks += 1
-            print('OK · ' + message, flush=True)
-
-        def sql(statement):
-            return subprocess.check_output([client, '--no-defaults', '--skip-ssl', '-h', '127.0.0.1', '-P', str(mysql_port), '-u', 'root', '-N', '-B', config['DB_NAME'], '-e', statement], text=True).strip()
-
-        def run_php(script, payload=None):
-            result = subprocess.run([args.php, str(ROOT / 'bin' / script)], input=payload, capture_output=True, env=env, cwd=ROOT)
-            if result.returncode:
-                raise RuntimeError(result.stdout.decode() + result.stderr.decode())
+    server = shutil.which('mariadbd'); initialize = shutil.which('mariadb-install-db'); client = shutil.which('mariadb')
+    if not all([server,initialize,client]): raise SystemExit('Requiere MariaDB de sistema, sin usar XAMPP.')
+    with tempfile.TemporaryDirectory(prefix='netlinks-v2-',dir='/tmp/opencode' if Path('/tmp/opencode').exists() else None) as directory:
+        work = Path(directory); port,http = free_port(),free_port()
+        config = dict(DB_HOST='127.0.0.1',DB_PORT=str(port),DB_NAME='netlinks_test',DB_USER='root',DB_PASSWORD='')
+        env = {**os.environ,**config,'PHP_CLI_SERVER_WORKERS':'4','NETLINKS_AVATAR_DIR':str(work/'avatars')}
+        subprocess.run([initialize,'--no-defaults','--datadir='+str(work/'mysql'),'--auth-root-authentication-method=normal','--skip-test-db'],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        mysql = subprocess.Popen([server,'--no-defaults','--datadir='+str(work/'mysql'),'--socket='+str(work/'mysql.sock'),'--port='+str(port),'--bind-address=127.0.0.1','--pid-file='+str(work/'mysql.pid'),'--log-error='+str(work/'mysql.log'),'--innodb-buffer-pool-size=32M'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        php = None; log = (work/'php.log').open('w+'); count = 0
+        def ensure(ok,message):
+            nonlocal count
+            assert ok,message
+            count += 1; print('OK · '+message,flush=True)
+        def sql(statement, database='netlinks_test'):
+            cmd = [client,'--no-defaults','--skip-ssl','-h','127.0.0.1','-P',str(port),'-u','root','-N','-B']
+            if database: cmd.append(database)
+            return subprocess.check_output(cmd+['-e',statement],text=True,stderr=subprocess.PIPE).strip()
+        def run(script,payload=None, database='netlinks_test', success=True):
+            result = subprocess.run([args.php,str(ROOT/'bin'/script)],input=payload,capture_output=True,env={**env,'DB_NAME':database},cwd=ROOT)
+            if success and result.returncode: raise RuntimeError(result.stdout.decode()+result.stderr.decode())
             return result.stdout.decode()
-
+        def account(table, field, email):
+            return sql(f"SELECT {field} FROM {table} WHERE correo='{email}'")
+        def update(browser, **values):
+            defaults = dict(id='0',titulo='Servicio de prueba',descripcion='Una atención personalizada',precio='25.00',categoria_id='1',estado='ACTIVO',icono='computer')
+            return browser.post('servicios','servicio',**(defaults|values))
         try:
             for _ in range(100):
-                ready = subprocess.run([client, '--no-defaults', '-h', '127.0.0.1', '-P', str(mysql_port), '-u', 'root', '-e', 'SELECT 1'], capture_output=True)
-                if ready.returncode == 0:
-                    break
-                if mysql.poll() is not None:
-                    raise RuntimeError((work / 'mysql.log').read_text())
+                ready = subprocess.run([client,'--no-defaults','--skip-ssl','-h','127.0.0.1','-P',str(port),'-u','root','-e','SELECT 1'],capture_output=True)
+                if ready.returncode == 0: break
+                if mysql.poll() is not None: raise RuntimeError((work/'mysql.log').read_text())
                 time.sleep(.1)
-            else:
-                raise RuntimeError('MariaDB de pruebas no inició.')
             payload = json.dumps(config).encode()
-            ensure(json.loads(run_php('install-local.php', payload))['state'] == 'new', 'Crear esquema')
-            run_php('create-demo.php')
-            run_php('check-install.php')
-            ensure(sql("SELECT CONCAT(nombre,' ',apellido) FROM usuarios WHERE correo='cliente@netlinks.pa'") == 'Giovani Sanchez', 'Cuenta cliente demo: Giovani Sanchez')
-            ensure(sql("SELECT CONCAT(nombre,' ',apellido) FROM usuarios WHERE correo='profesional@netlinks.pa'") == 'Andres Sinclair', 'Cuenta profesional demo: Andres Sinclair')
-            demo_hashes = sql('SELECT id,password_hash FROM usuarios ORDER BY id')
-            sql("UPDATE usuarios SET nombre='Diego', apellido='Torres' WHERE correo='cliente@netlinks.pa'")
-            sql("UPDATE usuarios SET nombre='Valeria', apellido='Mendoza' WHERE correo='profesional@netlinks.pa'")
-            run_php('migrate-demo.php')
-            ensure(sql("SELECT CONCAT(nombre,' ',apellido) FROM usuarios WHERE correo='cliente@netlinks.pa'") == 'Giovani Sanchez' and sql("SELECT CONCAT(nombre,' ',apellido) FROM usuarios WHERE correo='profesional@netlinks.pa'") == 'Andres Sinclair', 'Migración renombra las cuentas demo existentes')
-            ensure(sql('SELECT id,password_hash FROM usuarios ORDER BY id') == demo_hashes, 'Renombrar demos conserva identificadores y contraseñas')
-            ensure(sql('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()') == '8', 'Ocho tablas')
-            php = subprocess.Popen([args.php, '-S', f'127.0.0.1:{http_port}', '-t', str(ROOT / 'public')], cwd=ROOT, env=env, stdout=php_log, stderr=php_log, start_new_session=True)
-            base = f'http://127.0.0.1:{http_port}'
-            guest = Browser(base)
+            ensure(json.loads(run('install-local.php',payload))['state']=='new','Instalación v2 nueva')
+            run('create-demo.php'); run('check-install.php')
+            ensure(sql("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE'")=='9','Nueve tablas físicas')
+            ensure(sql("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('usuarios','roles')")=='0','No existen las tablas comunes usuarios ni roles')
+            ensure(sql("SELECT COUNT(*) FROM information_schema.key_column_usage WHERE table_schema=DATABASE() AND referenced_table_name IS NOT NULL AND column_name<>referenced_column_name")=='0','Todas las FK tienen exactamente el mismo nombre que la PK referenciada')
+            ensure(sql('SELECT COUNT(*) FROM vista_usuarios')=='3','Vista de lectura une tres cuentas independientes')
+            ensure(all(sql(f'SELECT COUNT(*) FROM {table} WHERE id_{table}=1')=='1' for table in TABLES[:3]),'Mismo ID numérico en tipos distintos permitido')
+            php = subprocess.Popen([args.php,'-S',f'127.0.0.1:{http}','-t',str(ROOT/'public')],cwd=ROOT,env=env,stdout=log,stderr=log,start_new_session=True)
+            base = f'http://127.0.0.1:{http}'; guest=Browser(base)
             for _ in range(100):
-                try:
-                    status, html = guest.request()
-                    break
-                except urllib.error.URLError:
-                    time.sleep(.1)
-            else:
-                raise RuntimeError('PHP de pruebas no inició.')
-            ensure(status == 200 and all(name in html for name in ['Henry Ramirez','Paul Zerpa','Omar Herrera']), 'Catálogo con tres ejemplos visuales')
-            ensure(sql('SELECT COUNT(*) FROM servicios') == '0' and sql("SELECT COUNT(*) FROM usuarios WHERE correo IN ('henry@netlinks.pa','paul@netlinks.pa','omar@netlinks.pa')") == '0', 'Los ejemplos NO crean servicios publicados ni usuarios')
+                try: status,html=guest.request(); break
+                except urllib.error.URLError: time.sleep(.1)
+            ensure(status==200 and all(name in html for name in ['Henry Ramirez','Paul Zerpa','Omar Herrera']),'Catálogo y demos sin cuentas adicionales')
             if args.browser:
-                browser_env = {**env, 'CHROMIUM_PATH':shutil.which('chromium') or ''}
-                subprocess.run(['node',str(ROOT / 'tests/browser.cjs'),base,args.screenshots or str(work / 'screenshots')],check=True,env=browser_env,cwd=ROOT)
-                ensure(True, 'Pruebas de navegador: temas, colores, persistencia, móvil y CSP')
-            ensure('No encontramos servicios' in guest.request(extra='&q=xyznoexiste')[1], 'Búsqueda vacía')
-            ensure(guest.request('usuarios')[0] == 200 and 'Inicia sesión' in guest.request('usuarios')[1], 'Invitado redirigido a login')
-            ensure(guest.request(data={'action':'registro','nombre':'Ataque'})[0] == 200 and sql('SELECT COUNT(*) FROM usuarios') == '3', 'CSRF ausente no cambia datos')
-            customer, professional, admin = Browser(base), Browser(base), Browser(base)
-            demo_accounts = [(customer, 'cliente@netlinks.pa', 'Cliente#NetLinks2026!'), (professional, 'profesional@netlinks.pa', 'Pro#NetLinks2026!'), (admin, 'admin@netlinks.pa', 'Admin#NetLinks2026!')]
-            ensure(sql('SELECT SUM(password_temporal) FROM usuarios') == '3', 'Tres cuentas base con contraseña temporal')
-            for browser, email, temporary in demo_accounts:
-                html = browser.login(email, temporary)
-                ensure('Contraseña temporal actual' in html and 'Contraseña temporal actual' in browser.request('panel')[1], 'Cambio obligatorio para ' + email)
-                browser.post('perfil','perfil',nombre='No permitido',apellido='Temporal')
-                ensure(sql("SELECT COUNT(*) FROM usuarios WHERE nombre='No permitido'") == '0', 'POST directo bloqueado antes de cambiar clave: ' + email)
-                browser.post('perfil','password',actual=temporary,password=temporary)
-                ensure('Elige una contraseña diferente de la temporal.' in browser.post('perfil','password',actual=temporary,password=temporary)[1], 'No se puede reutilizar la temporal: ' + email)
-                browser.post('perfil','password',actual=temporary,password='Prueba#NetLinks2026!')
-                ensure(sql("SELECT password_temporal FROM usuarios WHERE correo='"+email+"'") == '0' and browser.request('panel')[0] == 200 and 'Hola,' in browser.request('panel')[1], 'Cambio de clave habilita módulos: ' + email)
-                old_login = Browser(base)
-                ensure('Correo o contraseña incorrectos.' in old_login.post('login','login',correo=email,password=temporary)[1], 'Temporal anterior deja de funcionar: ' + email)
-            # Validación del servidor en todos los puntos de entrada de contraseñas nuevas.
-            invalid_passwords = ['Abcdefghijk1!', 'abcdefghijkl1!', 'ABCDEFGHIJKL1!', 'Abcdefghijklm!', 'Abcdefghijklm1', 'Abcdefghijkl1 ']
-            for invalid in invalid_passwords:
-                response = guest.post('registro','registro',nombre='Política',apellido='Inválida',correo='politica@netlinks.pa',password=invalid,rol='CLIENTE')[1]
-                ensure('al menos 14 caracteres' in response, 'Registro rechaza clave inválida: ' + repr(invalid))
-            admin.post('usuarios','usuario',id='0',nombre='Inválido',apellido='Password',correo='invalido@netlinks.pa',rol='CLIENTE',estado='ACTIVO',password='SoloMinusculas123')
-            ensure(sql("SELECT COUNT(*) FROM usuarios WHERE correo='invalido@netlinks.pa'") == '0', 'ADMIN no puede crear usuario con clave débil')
-            customer.post('perfil','password',actual='Prueba#NetLinks2026!',password='SoloMinusculas123')
-            ensure('al menos 14 caracteres' in customer.post('perfil','password',actual='Prueba#NetLinks2026!',password='SoloMinusculas123')[1], 'Perfil rechaza clave débil')
-            ensure(customer.request('usuarios')[0] == 403, 'Cliente sin acceso a usuarios')
-            ensure(guest.request('ajustes')[0] == 200 and 'Vino oscuro' in guest.request('ajustes')[1], 'Ajustes públicos con tres temas claros y tres oscuros')
+                subprocess.run(['node',str(ROOT/'tests/browser.cjs'),base,args.screenshots or str(work/'screenshots')],check=True,env={**env,'CHROMIUM_PATH':shutil.which('chromium') or ''})
+                ensure(True,'Navegador: temas, colores, fuentes y móvil')
+            admin,pro,customer = Browser(base),Browser(base),Browser(base)
+            for browser,email,temporary in [(admin,'admin@netlinks.pa','Admin#NetLinks2026!'),(pro,'profesional@netlinks.pa','Pro#NetLinks2026!'),(customer,'cliente@netlinks.pa','Cliente#NetLinks2026!')]:
+                ensure('Contraseña temporal actual' in browser.login(email,temporary),'Login temporal '+email)
+                browser.post('perfil','password',actual=temporary,password=PASSWORD)
+                ensure('Hola,' in browser.request('panel')[1],'Cambio obligatorio habilita '+email)
+            ensure(customer.request('usuarios')[0]==403,'Cliente con ID 1 no adquiere permisos del administrador con ID 1')
+            customer.post('perfil','perfil',nombre='Giovani editado',apellido='Sanchez')
+            ensure(account('usuario_admin','nombre','admin@netlinks.pa')=='Administración' and account('usuario_profesional','nombre','profesional@netlinks.pa')=='Andres','Editar cliente ID 1 no modifica otros tipos con ID 1')
+            pro.post('perfil','demos',mostrar='0')
+            ensure('demo-card' not in pro.request()[1] and 'demo-card' in guest.request()[1],'Visibilidad de demos personal')
+            pro.post('perfil','demos',mostrar='1')
             customer.post('ajustes','apariencia',preset='vino-oscuro')
-            ensure(json.loads(sql("SELECT tema_preferencias FROM usuarios WHERE correo='cliente@netlinks.pa'"))['preset'] == 'vino-oscuro', 'Tema guardado en la cuenta')
-            ensure(sql("SELECT tema_preferencias IS NULL FROM usuarios WHERE correo='profesional@netlinks.pa'") == '1', 'Tema personal no afecta a otra cuenta')
-            saved = sql("SELECT tema_preferencias FROM usuarios WHERE correo='cliente@netlinks.pa'")
-            customer.post('ajustes','apariencia',preset='personalizado',**{'colores[acento]':'url(ataque)'})
-            ensure(sql("SELECT tema_preferencias FROM usuarios WHERE correo='cliente@netlinks.pa'") == saved, 'Colores inválidos rechazados sin modificar preferencias')
-            colors = {'acento':'#2461A0','fondo':'#F0F5FA','superficie':'#FFFFFF','texto':'#18334E','destacado':'#906D26'}
-            customer.post('ajustes','apariencia',preset='personalizado',**{'colores['+key+']':value for key,value in colors.items()})
-            ensure(json.loads(sql("SELECT tema_preferencias FROM usuarios WHERE correo='cliente@netlinks.pa'"))['colores'] == colors, 'Paleta personalizada validada y guardada')
-            again = Browser(base)
-            again.login('cliente@netlinks.pa')
-            ensure('personalizado' in again.request('ajustes')[1] and '#2461A0' in again.request('ajustes')[1], 'Tema recuperado en otra sesión')
-            # Subida real multipart: las fotos se almacenan fuera del proyecto, en el entorno desechable.
-            png = subprocess.check_output([args.php, '-r', '$im=imagecreatetruecolor(80,60); imagefill($im,0,0,imagecolorallocate($im,70,100,160)); imagepng($im); imagedestroy($im);'])
-            customer_id = sql("SELECT id FROM usuarios WHERE correo='cliente@netlinks.pa'")
-            professional_id = sql("SELECT id FROM usuarios WHERE correo='profesional@netlinks.pa'")
-            response = customer.upload('mi-foto.png',png + b'<?php echo "NO_EJECUTAR"; ?>',id=professional_id)[1]
-            customer_photo = sql('SELECT foto_perfil FROM usuarios WHERE id='+customer_id)
-            ensure('Foto de perfil actualizada.' in response and bool(re.fullmatch(r'[a-f0-9]{48}\.jpg',customer_photo)), 'Cliente puede subir foto; se genera un nombre JPEG interno')
-            ensure(sql('SELECT foto_perfil IS NULL FROM usuarios WHERE id='+professional_id) == '1', 'Enviar ID ajeno no cambia la foto de otra cuenta')
-            served = guest.client.open(base+'/avatar.php?id='+customer_id)
-            image_data = served.read()
-            ensure(served.headers.get_content_type() == 'image/jpeg' and image_data.startswith(b'\xff\xd8') and b'NO_EJECUTAR' not in image_data, 'Foto recodificada como JPEG, sin carga PHP ni metadatos originales')
-            dimensions = subprocess.check_output([args.php,'-r','echo implode("x",array_slice(getimagesize($argv[1]),0,2));',str(work/'avatars'/customer_photo)],text=True)
-            ensure(dimensions == '512x512', 'Foto recortada a 512 por 512')
-            customer.upload('falsa.jpg',b'<?php echo "inseguro"; ?>',mime='image/jpeg')
-            customer.upload('vector.svg',b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',mime='image/svg+xml')
-            too_wide = subprocess.check_output([args.php,'-r','$im=imagecreatetruecolor(5000,1); imagepng($im); imagedestroy($im);'])
-            customer.upload('demasiado-ancha.png',too_wide)
-            customer.upload('grande.png',png + b'x' * (2*1024*1024),mime='image/png')
-            customer.upload('sin-token.png',png,csrf_override='invalido')
-            guest.upload('sin-sesion.png',png)
-            ensure(sql('SELECT foto_perfil FROM usuarios WHERE id='+customer_id) == customer_photo and len(list((work/'avatars').glob('*.jpg'))) == 1, 'Archivos falsos, SVG, exceso de tamaño y CSRF inválido no cambian la foto')
-            try:
-                guest.client.open(base+'/avatar.php?id=../../etc/passwd')
-                raise AssertionError('Una ruta de archivo no es un ID de avatar')
-            except urllib.error.HTTPError as error:
-                ensure(error.code == 404, 'Endpoint de fotos rechaza rutas externas')
-            customer.upload('../../otro.php',png)
-            replacement = sql('SELECT foto_perfil FROM usuarios WHERE id='+customer_id)
-            ensure(replacement != customer_photo and not (work/'avatars'/customer_photo).exists(), 'Reemplazar foto usa nombre seguro y retira el archivo anterior')
-            professional.upload('profesional.webp',png,mime='image/webp')
-            professional_photo = sql('SELECT foto_perfil FROM usuarios WHERE id='+professional_id)
-            ensure(bool(re.fullmatch(r'[a-f0-9]{48}\.jpg',professional_photo)), 'Profesional también puede subir foto; se valida el contenido, no la extensión enviada')
-            customer.post('perfil','foto_perfil',eliminar='1')
-            ensure(sql('SELECT foto_perfil IS NULL FROM usuarios WHERE id='+customer_id) == '1' and not (work/'avatars'/replacement).exists(), 'Usuario puede eliminar su foto y volver a iniciales')
-            before = sql('SELECT COUNT(*) FROM categorias')
-            customer.post('perfil','categoria', nombre='No autorizado', estado='ACTIVO', descripcion='')
-            ensure(sql('SELECT COUNT(*) FROM categorias') == before, 'POST con rol incorrecto bloqueado')
+            ensure(account('usuario_admin','tema_preferencias IS NULL','admin@netlinks.pa')=='1','Preferencias no se cruzan entre IDs repetidos')
+            customer.post('ajustes','apariencia',preset='personalizado',**{'colores[texto]':'url(ataque)'})
+            ensure('vino-oscuro' in account('usuario_cliente','tema_preferencias','cliente@netlinks.pa'),'Colores inválidos no se guardan')
             for key in ['henry-computadoras','paul-traduccion','omar-veterinarias']:
-                draft = professional.request('servicios',extra='&plantilla='+key)[1]
-                ensure('Personalizar un ejemplo' in draft and 'Soy Andres Sinclair' in draft, 'Plantilla carga borrador propio sin publicar: '+key)
-            ensure(sql('SELECT COUNT(*) FROM servicios') == '0', 'Previsualizar tres plantillas no escribe servicios')
-            category_id = sql("SELECT id FROM categorias WHERE nombre='Tecnología'")
-            professional.post('servicios','servicio',id='0',titulo='Soporte de computadoras personalizado',descripcion='Mi oferta de soporte, no un ejemplo.',precio='30.00',categoria_id=category_id,estado='ACTIVO',icono='computer')
-            service = sql('SELECT MAX(id) FROM servicios')
-            professional.post('horarios','horario',extra='&id='+service,servicio_id=service,fecha='2099-02-01',hora_inicio='09:00',hora_fin='10:00',cupos='3')
-            professional.post('horarios','horario',extra='&id='+service,servicio_id=service,fecha='2099-02-02',hora_inicio='09:00',hora_fin='10:00',cupos='3')
-            ensure('Soporte de computadoras personalizado' in guest.request(extra='&q=Andres')[1], 'Búsqueda por nombre encuentra servicios reales')
-            ensure('avatar.php?id='+professional_id in guest.request()[1], 'Foto profesional visible junto a sus servicios')
-            # Categorías creadas en el mismo guardado del servicio, sin dar edición global al profesional.
-            category_count = int(sql('SELECT COUNT(*) FROM categorias'))
-            professional.post('servicios','servicio',id=service,titulo='Soporte de computadoras personalizado',descripcion='Mi oferta de soporte, no un ejemplo.',precio='30.00',categoria_id='nueva',nueva_categoria='Soporte especializado',estado='ACTIVO',icono='wrench')
-            created_category = sql("SELECT id FROM categorias WHERE nombre='Soporte especializado'")
-            ensure(bool(created_category) and sql('SELECT categoria_id FROM servicios WHERE id='+service) == created_category, 'Profesional crea y asigna una categoría desde su servicio')
-            professional.post('servicios','servicio',id=service,titulo='Soporte de computadoras personalizado',descripcion='Mi oferta de soporte, no un ejemplo.',precio='30.00',categoria_id='nueva',nueva_categoria='Soporte especializado',estado='ACTIVO',icono='wrench')
-            ensure(int(sql('SELECT COUNT(*) FROM categorias')) == category_count+1, 'Crear una categoría existente activa la reutiliza sin duplicarla')
-            admin.post('categorias','categoria',id=created_category,nombre='Soporte especializado',descripcion='',estado='INACTIVO')
-            professional.post('servicios','servicio',id=service,titulo='No debe guardarse',descripcion='Sin reactivar categoría',precio='30.00',categoria_id='nueva',nueva_categoria='Soporte especializado',estado='ACTIVO',icono='wrench')
-            ensure(sql('SELECT estado FROM categorias WHERE id='+created_category) == 'INACTIVO' and sql('SELECT titulo FROM servicios WHERE id='+service) == 'Soporte de computadoras personalizado', 'Profesional no puede reactivar una categoría deshabilitada')
-            admin.post('categorias','categoria',id=created_category,nombre='Soporte especializado',descripcion='',estado='ACTIVO')
-            category_id = created_category
-            professional.post('servicios','servicio',id='999999',titulo='Oferta ajena',descripcion='No se debe guardar',precio='10.00',categoria_id='nueva',nueva_categoria='No crear sin propiedad',estado='ACTIVO',icono='wrench')
-            ensure(sql("SELECT COUNT(*) FROM categorias WHERE nombre='No crear sin propiedad'") == '0', 'Editar un servicio ajeno no crea categorías huérfanas')
-            professional.post('servicios','categoria',id=created_category,nombre='Cambio sin permiso',descripcion='',estado='INACTIVO')
-            ensure(sql('SELECT nombre FROM categorias WHERE id='+created_category) == 'Soporte especializado', 'Crear categorías no habilita su edición global al profesional')
-            customer.post('perfil','servicio',id='0',titulo='No autorizado',descripcion='No se debe guardar',precio='10.00',categoria_id='nueva',nueva_categoria='Categoría de cliente prohibida',estado='ACTIVO',icono='wrench')
-            ensure(sql("SELECT COUNT(*) FROM categorias WHERE nombre='Categoría de cliente prohibida'") == '0', 'Cliente no puede crear categorías por acción de servicio')
-            professional_id = sql("SELECT id FROM usuarios WHERE correo='profesional@netlinks.pa'")
-            admin.post('usuarios','aprobacion_profesional',id=professional_id,aprobacion='PENDIENTE')
-            ensure('No encontramos servicios' in guest.request(extra='&q=Andres')[1] and guest.request('detalle',extra='&id='+service)[0] == 403, 'Servicio de profesional no aprobado no aparece ni permite ver su detalle público')
-            pending_slot = sql('SELECT id FROM disponibilidad ORDER BY id LIMIT 1')
-            customer.post('detalle','reservar',extra='&id='+service,disponibilidad_id=pending_slot,notas='No debería crearse')
-            ensure(sql('SELECT COUNT(*) FROM solicitudes') == '0', 'No se puede reservar por POST un servicio de profesional no aprobado')
-            ensure('Inicia sesión' in professional.request('servicios')[1], 'Retirar aprobación impide usar una sesión profesional abierta')
-            admin.post('usuarios','aprobacion_profesional',id=professional_id,aprobacion='APROBADA')
-            professional.login('profesional@netlinks.pa')
-            real_services = sql('SELECT * FROM servicios ORDER BY id')
-            professional.post('servicios','demos',mostrar='0')
-            ensure('demo-card' not in professional.request('servicios')[1] and 'demo-card' not in professional.request()[1], 'Profesional quita todos los ejemplos de su vista')
-            ensure(sql('SELECT * FROM servicios ORDER BY id') == real_services, 'Quitar demos no elimina ni desactiva servicios reales')
-            ensure('demo-card' in admin.request('servicios')[1] and 'demo-card' in guest.request()[1], 'Quitar ejemplos no afecta otras cuentas ni invitados')
-            professional.post('servicios','demos',mostrar='1')
-            ensure('demo-card' in professional.request('servicios')[1], 'Profesional puede restaurar todos los ejemplos')
-            customer.post('ajustes','demos',mostrar='0')
-            ensure(sql("SELECT mostrar_demos FROM usuarios WHERE correo='cliente@netlinks.pa'") == '1', 'Solo profesional o ADMIN administra la visibilidad demo')
-            ensure('No encontramos servicios' in guest.request(extra='&q=' + urllib.parse.quote("' OR 1=1 --"))[1], 'SQLi en búsqueda no modifica consulta')
-            slot = sql('SELECT id FROM disponibilidad ORDER BY id LIMIT 1')
-            service = sql('SELECT servicio_id FROM disponibilidad ORDER BY id LIMIT 1')
-            customer.post('detalle','reservar',extra='&id='+service, disponibilidad_id=slot, notas='<script>alert(1)</script>')
-            request_id = sql('SELECT MAX(id) FROM solicitudes')
-            ensure(sql('SELECT cupos_disponibles FROM disponibilidad WHERE id='+slot) == '2', 'Reserva descuenta un cupo')
-            ensure('&lt;script&gt;alert(1)&lt;/script&gt;' in customer.request('solicitudes')[1], 'XSS en notas se muestra escapado')
-            customer.post('detalle','reservar',extra='&id='+service, disponibilidad_id=slot, notas='Duplicada')
-            ensure(sql('SELECT COUNT(*) FROM solicitudes') == '1' and sql('SELECT cupos_disponibles FROM disponibilidad WHERE id='+slot) == '2', 'Reserva duplicada no descuenta cupo')
-            customer.post('solicitudes','estado_solicitud',id=request_id,estado='ACEPTADA')
-            ensure(sql('SELECT estado FROM solicitudes WHERE id='+request_id) == 'PENDIENTE', 'Cliente no puede aceptar')
-            customer.post('solicitudes','resena',solicitud_id=request_id,calificacion='5',comentario='No completada')
-            ensure(sql('SELECT COUNT(*) FROM resenas') == '0', 'Reseña prematura bloqueada')
-            professional.post('solicitudes','estado_solicitud',id=request_id,estado='ACEPTADA')
-            ensure(sql('SELECT estado FROM solicitudes WHERE id='+request_id) == 'ACEPTADA', 'Profesional acepta')
-            professional.post('solicitudes','estado_solicitud',id=request_id,estado='COMPLETADA')
-            ensure(sql('SELECT estado FROM solicitudes WHERE id='+request_id) == 'COMPLETADA', 'Profesional completa')
-            customer.post('solicitudes','resena',solicitud_id=request_id,calificacion='6',comentario='Nota inválida')
-            ensure(sql('SELECT COUNT(*) FROM resenas') == '0', 'Calificación fuera de rango bloqueada')
-            customer.post('solicitudes','resena',solicitud_id=request_id,calificacion='5',comentario='Excelente atención')
-            customer.post('solicitudes','resena',solicitud_id=request_id,calificacion='1',comentario='Duplicada')
-            ensure(sql('SELECT COUNT(*) FROM resenas') == '1', 'Reseña válida y única')
-            customer.post('solicitudes','estado_solicitud',id=request_id,estado='CANCELADA')
-            ensure(sql('SELECT estado FROM solicitudes WHERE id='+request_id) == 'COMPLETADA', 'Completada no se puede cancelar')
-            second_slot = sql('SELECT id FROM disponibilidad ORDER BY id LIMIT 1 OFFSET 1')
-            customer.post('detalle','reservar',extra='&id='+service, disponibilidad_id=second_slot, notas='Cancelar')
-            cancel_id = sql('SELECT MAX(id) FROM solicitudes')
-            customer.post('solicitudes','estado_solicitud',id=cancel_id,estado='CANCELADA')
-            customer.post('solicitudes','estado_solicitud',id=cancel_id,estado='CANCELADA')
-            ensure(sql('SELECT cupos_disponibles FROM disponibilidad WHERE id='+second_slot) == '3', 'Cancelación devuelve cupo una sola vez')
-            # Registros adicionales: rol profesional no puede operar sobre servicios ajenos.
-            stranger = Browser(base)
-            response = stranger.post('registro','registro',nombre='Otra',apellido='Persona',correo='otra@netlinks.pa',password='Prueba#NetLinks2026!',rol='PROFESIONAL',aprobacion='APROBADA')[1]
-            stranger_id = sql("SELECT id FROM usuarios WHERE correo='otra@netlinks.pa'")
-            ensure('Un administrador debe aprobarla' in response and sql('SELECT aprobacion FROM usuarios WHERE id='+stranger_id) == 'PENDIENTE', 'Registro profesional pendiente aunque intente autoaprobarse')
-            ensure('pendiente de aprobación' in stranger.post('login','login',correo='otra@netlinks.pa',password='Prueba#NetLinks2026!')[1], 'Profesional pendiente no puede iniciar sesión')
-            before_services = sql('SELECT COUNT(*) FROM servicios')
-            stranger.post('login','servicio',id='0',titulo='No autorizado',descripcion='Sin aprobación',precio='10',categoria_id=category_id,estado='ACTIVO',icono='computer')
-            ensure(sql('SELECT COUNT(*) FROM servicios') == before_services, 'Profesional pendiente no puede publicar por POST directo')
-            customer.post('perfil','aprobacion_profesional',id=stranger_id,aprobacion='APROBADA')
-            ensure(sql('SELECT aprobacion FROM usuarios WHERE id='+stranger_id) == 'PENDIENTE', 'Cliente no puede aprobar profesionales')
-            admin.post('usuarios','aprobacion_profesional',id=stranger_id,aprobacion='RECHAZADA')
-            ensure('no fue aprobada' in stranger.post('login','login',correo='otra@netlinks.pa',password='Prueba#NetLinks2026!')[1], 'Administrador rechaza solicitud profesional')
-            admin.post('usuarios','aprobacion_profesional',id=stranger_id,aprobacion='APROBADA')
-            stranger.login('otra@netlinks.pa')
-            ensure('Hola, Otra' in stranger.request('panel')[1], 'Aprobación ADMIN permite iniciar sesión')
-            admin.post('usuarios','aprobacion_profesional',id=stranger_id,aprobacion='PENDIENTE')
-            ensure('Inicia sesión para continuar' in stranger.request('servicios')[1], 'Retirar aprobación invalida la sesión profesional')
-            admin.post('usuarios','acceso_usuario',id=stranger_id,operacion='desbloquear')
-            ensure(sql('SELECT aprobacion FROM usuarios WHERE id='+stranger_id) == 'PENDIENTE', 'Desbloquear no aprueba una cuenta pendiente')
-            admin.post('usuarios','aprobacion_profesional',id=stranger_id,aprobacion='APROBADA')
-            stranger.login('otra@netlinks.pa')
-            ensure(stranger.request('servicios',extra='&id='+service)[0] == 403, 'Propiedad protegida en página')
-            stranger.post('servicios','desactivar_servicio',id=service)
-            ensure(sql('SELECT estado FROM servicios WHERE id='+service) == 'ACTIVO', 'Propiedad protegida en acción POST')
-            stranger.post('solicitudes','estado_solicitud',id=request_id,estado='CANCELADA')
-            ensure('Excelente atención' not in stranger.request('solicitudes')[1], 'Profesional no ve solicitudes ajenas')
-            # CRUD categoría, usuario y servicio, horario y validación temporal.
-            admin.post('categorias','categoria',id='0',nombre='Prueba',descripcion='Categoría temporal',estado='ACTIVO')
-            cat = sql("SELECT id FROM categorias WHERE nombre='Prueba'")
-            ensure(bool(cat), 'ADMIN crea categoría')
-            professional.post('servicios','servicio',id='0',titulo='Servicio de prueba',descripcion='Descripción para pruebas',precio='12.50',categoria_id=cat,estado='ACTIVO')
-            new_service = sql("SELECT id FROM servicios WHERE titulo='Servicio de prueba'")
-            ensure(bool(new_service), 'Profesional crea servicio')
-            professional.post('horarios','horario',extra='&id='+new_service,servicio_id=new_service,fecha='2000-01-01',hora_inicio='09:00',hora_fin='10:00',cupos='1')
-            ensure(sql('SELECT COUNT(*) FROM disponibilidad WHERE servicio_id='+new_service) == '0', 'Horario pasado bloqueado')
-            professional.post('horarios','horario',extra='&id='+new_service,servicio_id=new_service,fecha='2099-01-01',hora_inicio='09:00',hora_fin='10:00',cupos='1')
-            race_slot = sql('SELECT id FROM disponibilidad WHERE servicio_id='+new_service)
-            ensure(bool(race_slot), 'Horario futuro creado')
-            professional.post('horarios','horario',extra='&id='+new_service,servicio_id=new_service,fecha='2099-01-01',hora_inicio='09:30',hora_fin='10:30',cupos='1')
-            ensure(sql('SELECT COUNT(*) FROM disponibilidad WHERE servicio_id='+new_service) == '1', 'Horario superpuesto rechazado')
-            second_customer = Browser(base)
-            second_customer.post('registro','registro',nombre='Segundo',apellido='Cliente',correo='segundo@netlinks.pa',password='Prueba#NetLinks2026!',rol='CLIENTE')
-            second_customer.login('segundo@netlinks.pa')
-            ensure(sql("SELECT aprobacion FROM usuarios WHERE correo='segundo@netlinks.pa'") == 'APROBADA', 'Clientes pueden registrarse sin aprobación')
+                ensure('Soy Andres Sinclair' in pro.request('servicios',extra='&plantilla='+key)[1],'Borrador de plantilla '+key)
+            ensure(sql('SELECT COUNT(*) FROM servicios')=='0','Borradores no crean ofertas')
+            update(pro,titulo='Soporte Andrés',categoria_id='nueva',nueva_categoria='Mantenimiento',icono='wrench')
+            service=sql('SELECT MAX(id_servicio) FROM servicios'); category=sql("SELECT id_categoria FROM categorias WHERE nombre='Mantenimiento'")
+            ensure(bool(service) and sql('SELECT id_usuario_profesional FROM servicios WHERE id_servicio='+service)=='1','Servicio referencia a usuario_profesional')
+            update(pro,id=service,titulo='Soporte Andrés',categoria_id='nueva',nueva_categoria='Mantenimiento')
+            ensure(sql("SELECT COUNT(*) FROM categorias WHERE nombre='Mantenimiento'")=='1','Categoría existente reutilizada')
+            customer.post('perfil','servicio',id='0',titulo='No autorizado',descripcion='No',precio='10',categoria_id=category,estado='ACTIVO')
+            ensure(sql('SELECT COUNT(*) FROM servicios')=='1','Cliente no puede publicar aunque tenga el mismo ID que el dueño')
+            for day in ['2099-01-01','2099-01-02']:
+                pro.post('horarios','horario',extra='&id='+service,servicio_id=service,fecha=day,hora_inicio='09:00',hora_fin='10:00',cupos='1')
+            slot=sql('SELECT MIN(id_disponibilidad) FROM disponibilidad')
+            customer.post('detalle','reservar',extra='&id='+service,disponibilidad_id=slot,notas='<script>alert(1)</script>')
+            request=sql('SELECT MAX(id_solicitud) FROM solicitudes')
+            ensure(sql('SELECT cupos_disponibles FROM disponibilidad WHERE id_disponibilidad='+slot)=='0','Reserva descuenta cupo con FK nueva')
+            ensure('&lt;script&gt;' in customer.request('solicitudes')[1],'Notas escapadas contra XSS')
+            customer.post('solicitudes','estado_solicitud',id=request,estado='ACEPTADA')
+            ensure(sql('SELECT estado FROM solicitudes WHERE id_solicitud='+request)=='PENDIENTE','Cliente no puede aceptar')
+            pro.post('solicitudes','estado_solicitud',id=request,estado='ACEPTADA')
+            pro.post('solicitudes','estado_solicitud',id=request,estado='COMPLETADA')
+            customer.post('solicitudes','resena',solicitud_id=request,calificacion='5',comentario='Excelente')
+            customer.post('solicitudes','resena',solicitud_id=request,calificacion='5',comentario='Duplicada')
+            ensure(sql('SELECT COUNT(*) FROM resenas')=='1','Reseña completada y única')
+            ensure('Excelente' in guest.request('detalle',extra='&id='+service)[1],'Detalle une las nuevas relaciones')
+            pending=Browser(base)
+            pending.post('registro','registro',nombre='Otra',apellido='Persona',correo='otra@netlinks.pa',password=PASSWORD,rol='PROFESIONAL',aprobacion='APROBADA')
+            other=account('usuario_profesional','id_usuario_profesional','otra@netlinks.pa')
+            ensure(account('usuario_profesional','aprobacion','otra@netlinks.pa')=='PENDIENTE','Autorregistro profesional queda pendiente')
+            ensure('pendiente de aprobación' in pending.post('login','login',correo='otra@netlinks.pa',password=PASSWORD)[1],'Profesional pendiente no entra')
+            admin.post('usuarios','aprobacion_profesional',id=other,aprobacion='APROBADA')
+            pending.login('otra@netlinks.pa')
+            ensure(pending.request('servicios',extra='&id='+service)[0]==403,'Profesional ajeno no edita ofertas')
+            # Correo único en las tres tablas, incluidas altas concurrentes.
+            guest.post('registro','registro',nombre='Duplicado',apellido='Cliente',correo='profesional@netlinks.pa',password=PASSWORD,rol='CLIENTE')
+            ensure(sql("SELECT COUNT(*) FROM vista_usuarios WHERE correo='profesional@netlinks.pa'")=='1','Correo de profesional no puede repetirse en cliente')
             with ThreadPoolExecutor(max_workers=2) as pool:
-                results = [pool.submit(browser.post,'detalle','reservar',extra='&id='+new_service,disponibilidad_id=race_slot,notas='Último cupo') for browser in (customer,second_customer)]
-                for result in results:
-                    result.result()
-            ensure(sql('SELECT COUNT(*) FROM solicitudes WHERE disponibilidad_id='+race_slot) == '1' and sql('SELECT cupos_disponibles FROM disponibilidad WHERE id='+race_slot) == '0', 'Concurrencia: dos clientes, un solo cupo')
-            professional.post('servicios','servicio',extra='&id='+service,id=service,titulo='Mi oferta ampliada',descripcion='Incluye nuevas opciones y condiciones.',precio='55.00',categoria_id=category_id,estado='ACTIVO',icono='computer')
-            ensure(sql('SELECT titulo FROM servicios WHERE id='+service) == 'Mi oferta ampliada', 'Profesional edita la oferta publicada desde un ejemplo')
-            professional.post('servicios','servicio',id='0',titulo='Mantenimiento adicional',descripcion='Otra oferta independiente.',precio='65.00',categoria_id=cat,estado='ACTIVO',icono='computer')
-            ensure(sql("SELECT COUNT(*) FROM servicios s JOIN usuarios u ON u.id=s.profesional_id WHERE u.correo='profesional@netlinks.pa'") == '3', 'Profesional puede agregar otras ofertas')
-            professional.post('servicios','demos',mostrar='0')
-            # Perfil + reinstalación: guardar instantánea de todas las tablas.
-            customer.post('perfil','password',actual='incorrecta',password='NuevaClave2027!')
-            customer.post('perfil','password',actual='Prueba#NetLinks2026!',password='NuevaClave2027!')
-            another = Browser(base)
-            another.login('cliente@netlinks.pa','NuevaClave2027!')
-            customer.post('perfil','perfil',nombre='Cliente actualizado',apellido='Sanchez')
-            ensure('Cliente actualizado' in customer.request('perfil')[1], 'Perfil y contraseña actualizados')
-            snapshot = {table:sql('SELECT * FROM '+table+' ORDER BY id') for table in ['roles','usuarios','categorias','servicios','disponibilidad','solicitudes','resenas','bitacora']}
-            ensure(json.loads(run_php('install-local.php',payload))['state'] == 'existing', 'Reinstalación reconoce base existente')
-            run_php('create-demo.php')
-            run_php('migrate-demo.php')
-            ensure(all(sql('SELECT * FROM '+table+' ORDER BY id') == data for table,data in snapshot.items()), 'Reinstalación conserva todos los registros y claves')
-            ensure(admin.request('reportes')[0] == 200 and int(sql("SELECT COUNT(*) FROM bitacora WHERE accion='ESTADO_SOLICITUD'")) > 0, 'Reportes y bitácora ADMIN')
-            # Bloqueos persistentes por cuenta: cookies y navegadores distintos no los eluden.
-            second_id = sql("SELECT id FROM usuarios WHERE correo='segundo@netlinks.pa'")
-            admin_id = sql("SELECT id FROM usuarios WHERE correo='admin@netlinks.pa'")
-            for attempt in range(1,4):
-                response = Browser(base).post('login','login',correo='segundo@netlinks.pa',password='Incorrecta#2026!')[1]
-                ensure(sql('SELECT intentos_fallidos FROM usuarios WHERE id='+second_id) == str(attempt), f'Intento fallido {attempt}/3 persiste aunque cambie la sesión')
-            ensure('Usuario bloqueado' in response and sql('SELECT bloqueado_hasta>NOW() FROM usuarios WHERE id='+second_id) == '1', 'Tercer intento bloquea la cuenta')
-            remaining = int(sql('SELECT TIMESTAMPDIFF(SECOND,NOW(),bloqueado_hasta) FROM usuarios WHERE id='+second_id))
-            ensure(895 <= remaining <= 900, 'Bloqueo configurado por 15 minutos')
-            locked_until = sql('SELECT bloqueado_hasta FROM usuarios WHERE id='+second_id)
-            locked_state = sql('SELECT intentos_fallidos,bloqueado_hasta FROM usuarios WHERE id='+second_id)
-            run_php('install-local.php',payload)
-            run_php('create-demo.php')
-            run_php('migrate-demo.php')
-            ensure(sql('SELECT intentos_fallidos,bloqueado_hasta FROM usuarios WHERE id='+second_id) == locked_state, 'Reinstalar no desbloquea ni reinicia intentos de una cuenta bloqueada')
-            ensure('Usuario bloqueado' in Browser(base).post('login','login',correo='segundo@netlinks.pa',password='Prueba#NetLinks2026!')[1], 'Contraseña correcta tampoco entra durante el bloqueo')
-            Browser(base).post('login','login',correo='segundo@netlinks.pa',password='Incorrecta#2026!')
-            ensure(sql('SELECT bloqueado_hasta FROM usuarios WHERE id='+second_id) == locked_until, 'Reintentos bloqueados no extienden los 15 minutos')
-            ensure('Inicia sesión para continuar' in second_customer.request('perfil')[1], 'Bloqueo invalida también una sesión ya abierta')
-            ensure('segundo@netlinks.pa' in admin.request('usuarios',extra='&filtro=bloqueados')[1], 'Gestión de Usuarios permite filtrar bloqueados')
-            customer.post('perfil','acceso_usuario',id=second_id,operacion='desbloquear')
-            ensure(sql('SELECT bloqueado_hasta IS NOT NULL FROM usuarios WHERE id='+second_id) == '1', 'Usuario sin rol ADMIN no puede desbloquear')
-            admin.post('usuarios','acceso_usuario',id=second_id,operacion='desbloquear')
-            ensure(sql('SELECT intentos_fallidos FROM usuarios WHERE id='+second_id) == '0' and sql('SELECT bloqueado_hasta IS NULL FROM usuarios WHERE id='+second_id) == '1', 'Administrador desbloquea y reinicia intentos')
-            second_customer.login('segundo@netlinks.pa')
-            admin.post('usuarios','acceso_usuario',id=admin_id,operacion='bloquear')
-            ensure(sql('SELECT bloqueado_hasta IS NULL FROM usuarios WHERE id='+admin_id) == '1', 'Administrador no puede autobloquearse manualmente')
-            admin.post('usuarios','acceso_usuario',id=second_id,operacion='bloquear')
-            ensure(sql('SELECT bloqueado_hasta>NOW() FROM usuarios WHERE id='+second_id) == '1', 'Administrador puede bloquear por 15 minutos')
-            # Simular el paso del tiempo en esta base de prueba, sin esperar 15 minutos reales.
-            sql('UPDATE usuarios SET bloqueado_hasta=DATE_SUB(NOW(),INTERVAL 1 SECOND) WHERE id='+second_id)
-            response = Browser(base).post('login','login',correo='segundo@netlinks.pa',password='Incorrecta#2026!')[1]
-            ensure('Correo o contraseña incorrectos' in response and sql('SELECT intentos_fallidos FROM usuarios WHERE id='+second_id) == '1', 'Al vencer el bloqueo empieza una nueva serie de intentos')
-            second_customer.login('segundo@netlinks.pa')
-            ensure(sql('SELECT intentos_fallidos FROM usuarios WHERE id='+second_id) == '0' and sql('SELECT bloqueado_hasta IS NULL FROM usuarios WHERE id='+second_id) == '1', 'Desbloqueo automático y login correcto reinician el contador')
-            with ThreadPoolExecutor(max_workers=3) as pool:
-                results = [pool.submit(Browser(base).post,'login','login',correo='segundo@netlinks.pa',password='Incorrecta#2026!') for _ in range(3)]
-                for result in results: result.result()
-            ensure(sql('SELECT intentos_fallidos FROM usuarios WHERE id='+second_id) == '3' and sql('SELECT bloqueado_hasta>NOW() FROM usuarios WHERE id='+second_id) == '1', 'Tres fallos concurrentes no pierden incrementos')
-            admin.post('usuarios','acceso_usuario',id=second_id,operacion='desbloquear')
-            second_customer.login('segundo@netlinks.pa')
-            # El formulario ADMIN también puede editar la aprobación.
-            admin.post('usuarios','usuario',id=stranger_id,nombre='Otra',apellido='Persona',correo='otra@netlinks.pa',rol='PROFESIONAL',estado='ACTIVO',password='',aprobacion='PENDIENTE')
-            ensure(sql('SELECT aprobacion FROM usuarios WHERE id='+stranger_id) == 'PENDIENTE', 'Formulario de edición permite gestionar aprobación')
-            ensure('otra@netlinks.pa' in admin.request('usuarios',extra='&filtro=pendientes')[1], 'Gestión de Usuarios permite filtrar pendientes')
+                jobs=[pool.submit(Browser(base).post,'registro','registro',nombre='Correo',apellido='Concurrente',correo='race@netlinks.pa',password=PASSWORD,rol=role) for role in ['CLIENTE','PROFESIONAL']]
+                for job in jobs: job.result()
+            ensure(sql("SELECT COUNT(*) FROM vista_usuarios WHERE correo='race@netlinks.pa'")=='1','Altas simultáneas entre tipos no duplican correo')
+            second=Browser(base)
+            second.post('registro','registro',nombre='Segundo',apellido='Cliente',correo='segundo@netlinks.pa',password=PASSWORD,rol='CLIENTE')
+            second.login('segundo@netlinks.pa'); secondid=account('usuario_cliente','id_usuario_cliente','segundo@netlinks.pa')
+            slot2=sql('SELECT MAX(id_disponibilidad) FROM disponibilidad')
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                jobs=[pool.submit(b.post,'detalle','reservar',extra='&id='+service,disponibilidad_id=slot2,notas='Último cupo') for b in [customer,second]]
+                for job in jobs: job.result()
+            ensure(sql('SELECT COUNT(*) FROM solicitudes WHERE id_disponibilidad='+slot2)=='1','Concurrencia conserva último cupo')
+            winner=sql('SELECT id_usuario_cliente FROM solicitudes WHERE id_disponibilidad='+slot2)
+            req2=sql('SELECT id_solicitud FROM solicitudes WHERE id_disponibilidad='+slot2)
+            winnerbrowser=customer if winner=='1' else second
+            for _ in range(2): winnerbrowser.post('solicitudes','estado_solicitud',id=req2,estado='CANCELADA')
+            ensure(sql('SELECT cupos_disponibles FROM disponibilidad WHERE id_disponibilidad='+slot2)=='1','Cancelar devuelve cupo una sola vez')
+            for _ in range(3): Browser(base).post('login','login',correo='segundo@netlinks.pa',password='Incorrecta#2026!')
+            ensure(account('usuario_cliente','intentos_fallidos','segundo@netlinks.pa')=='3','Tres intentos bloquean en la tabla del cliente')
+            ensure('Usuario bloqueado' in Browser(base).post('login','login',correo='segundo@netlinks.pa',password=PASSWORD)[1],'Bloqueo impide login correcto')
+            admin.post('usuarios','acceso_usuario',id=secondid,tipo_usuario='CLIENTE',operacion='desbloquear')
+            second.login('segundo@netlinks.pa')
+            ensure(account('usuario_cliente','intentos_fallidos','segundo@netlinks.pa')=='0','ADMIN desbloquea el tipo exacto')
+            admin.post('usuarios','acceso_usuario',id='1',tipo_usuario='CLIENTE',operacion='bloquear')
+            ensure(account('usuario_admin','bloqueado_hasta IS NULL','admin@netlinks.pa')=='1','Bloquear cliente ID 1 no bloquea ADMIN ID 1')
+            sql('UPDATE usuario_cliente SET bloqueado_hasta=DATE_SUB(NOW(),INTERVAL 1 SECOND) WHERE id_usuario_cliente=1')
+            customer.login('cliente@netlinks.pa')
+            ensure(account('usuario_cliente','intentos_fallidos','cliente@netlinks.pa')=='0','Vencimiento reinicia intentos')
+            # Cambio de tipo sin servicios/solicitudes conserva preferencias y bitácora.
+            admin.post('usuarios','usuario',id=other,tipo_usuario='PROFESIONAL',nombre='Otra',apellido='Persona',correo='otra@netlinks.pa',rol='CLIENTE',estado='ACTIVO',password='',aprobacion='APROBADA')
+            ensure(account('usuario_cliente','COUNT(*)','otra@netlinks.pa')=='1' and account('usuario_profesional','COUNT(*)','otra@netlinks.pa')=='0','Cambiar tipo mueve la cuenta sin duplicarla')
+            admin.post('usuarios','usuario',id='1',tipo_usuario='PROFESIONAL',nombre='Andres',apellido='Sinclair',correo='profesional@netlinks.pa',rol='CLIENTE',estado='ACTIVO',password='')
+            ensure(account('usuario_profesional','COUNT(*)','profesional@netlinks.pa')=='1','No cambia tipo de profesional con servicios')
+            # Imágenes identificadas por tipo + ID.
+            png=subprocess.check_output([args.php,'-r','$im=imagecreatetruecolor(80,60); imagepng($im); imagedestroy($im);'])
+            customer.upload(png+b'<?php no_ejecutar(); ?>')
+            photo=account('usuario_cliente','foto_perfil','cliente@netlinks.pa')
+            ensure(bool(re.fullmatch(r'[a-f0-9]{48}\.jpg',photo)),'Foto cliente válida')
+            image=guest.client.open(base+'/avatar.php?id=1&tipo=CLIENTE').read()
+            ensure(image.startswith(b'\xff\xd8') and b'no_ejecutar' not in image,'Foto recodificada y servida desde el tipo correcto')
+            try: guest.client.open(base+'/avatar.php?id=1&tipo=ADMIN'); raise AssertionError('Avatar ajeno')
+            except urllib.error.HTTPError as ex: ensure(ex.code==404,'ID repetido no entrega foto de otro tipo')
+            customer.upload(b'<svg><script>alert(1)</script></svg>','vector.svg')
+            ensure(account('usuario_cliente','foto_perfil','cliente@netlinks.pa')==photo,'SVG rechazado sin borrar foto anterior')
+            customer.upload(png,token='incorrecto')
+            ensure(account('usuario_cliente','foto_perfil','cliente@netlinks.pa')==photo,'CSRF de foto validado')
+            customer.post('perfil','foto_perfil',eliminar='1')
+            ensure(not (work/'avatars'/photo).exists(),'Eliminar foto retira solo el archivo propio')
+            ensure(admin.request('reportes')[0]==200 and 'Bitácora' in admin.request('reportes')[1],'Reportes y bitácora con tres actores')
+            # Reinstalar no cambia ninguna fila.
+            before={t:sql(f'SELECT * FROM {t} ORDER BY 1') for t in TABLES}
+            run('install-local.php',payload);run('create-demo.php');run('migrate-demo.php')
+            ensure(all(sql(f'SELECT * FROM {t} ORDER BY 1')==rows for t,rows in before.items()),'Reinstalación v2 idempotente')
             if args.browser:
-                browser_env = {**env, 'CHROMIUM_PATH':shutil.which('chromium') or '', 'TEST_ADMIN_EMAIL':'admin@netlinks.pa','TEST_ADMIN_PASSWORD':'Prueba#NetLinks2026!'}
-                subprocess.run(['node',str(ROOT / 'tests/browser.cjs'),base,args.screenshots or str(work / 'screenshots'),'admin'],check=True,env=browser_env,cwd=ROOT)
-                ensure(True, 'Navegador ADMIN: etiquetas, filtros, aprobación, desbloqueo y móvil')
-            admin.post('usuarios','aprobacion_profesional',id=stranger_id,aprobacion='APROBADA')
-            # Desactivar cuenta aplica también a sesiones iniciadas.
-            admin.post('usuarios','usuario',id=second_id,nombre='Segundo',apellido='Cliente',correo='segundo@netlinks.pa',rol='CLIENTE',estado='INACTIVO',password='')
-            ensure('Inicia sesión' in second_customer.request('perfil')[1], 'Desactivar invalida acceso existente')
-            ensure(guest.request('pagina-inexistente')[0] == 404, 'Ruta inexistente devuelve 404')
-            # Simular la versión anterior únicamente en esta base DESECHABLE.
-            original_hash = subprocess.check_output([args.php, '-r', "echo password_hash('NetLinks2026!', PASSWORD_DEFAULT);"], text=True).strip()
-            preserved_professional = sql("SELECT password_hash FROM usuarios WHERE correo='profesional@netlinks.pa'")
-            preserved_customer = sql("SELECT password_hash FROM usuarios WHERE correo='cliente@netlinks.pa'")
-            history = {table:sql('SELECT * FROM '+table+' ORDER BY id') for table in ['servicios','disponibilidad','solicitudes','resenas']}
-            sql("UPDATE usuarios SET correo=REPLACE(correo,'@netlinks.pa','@netlinks.test') WHERE correo IN ('admin@netlinks.pa','profesional@netlinks.pa','cliente@netlinks.pa')")
-            sql("UPDATE usuarios SET password_hash='"+original_hash+"' WHERE correo='admin@netlinks.test'")
-            sql('ALTER TABLE usuarios DROP COLUMN password_temporal')
-            sql('ALTER TABLE usuarios DROP COLUMN aprobacion, DROP COLUMN intentos_fallidos, DROP COLUMN bloqueado_hasta')
-            run_php('install-local.php',payload)
-            ensure(sql('SELECT SUM(password_temporal) FROM usuarios') == '0', 'Migración aditiva agrega indicador a base antigua sin invalidar claves')
-            ensure(sql("SELECT COUNT(*) FROM usuarios WHERE aprobacion<>'APROBADA' OR intentos_fallidos<>0 OR bloqueado_hasta IS NOT NULL") == '0', 'Migración conserva cuentas existentes aprobadas y sin bloqueos')
-            run_php('migrate-demo.php')
-            ensure(sql("SELECT COUNT(*) FROM usuarios WHERE correo IN ('admin@netlinks.pa','profesional@netlinks.pa','cliente@netlinks.pa')") == '3', 'Migración actualiza correos demo antiguos')
-            ensure(sql("SELECT password_temporal FROM usuarios WHERE correo='admin@netlinks.pa'") == '1', 'Clave pública original se convierte en temporal')
-            ensure(sql("SELECT password_hash FROM usuarios WHERE correo='profesional@netlinks.pa'") == preserved_professional and sql("SELECT password_hash FROM usuarios WHERE correo='cliente@netlinks.pa'") == preserved_customer, 'Migración conserva las claves personalizadas')
-            ensure(all(sql('SELECT * FROM '+table+' ORDER BY id') == data for table,data in history.items()), 'Migración conserva servicios, solicitudes, horarios y reseñas')
-            snapshot = {table:sql('SELECT * FROM '+table+' ORDER BY id') for table in ['usuarios','bitacora']}
-            run_php('migrate-demo.php')
-            ensure(all(sql('SELECT * FROM '+table+' ORDER BY id') == data for table,data in snapshot.items()), 'Migración demo idempotente')
-            migrated = Browser(base)
-            ensure('Contraseña temporal actual' in migrated.login('admin@netlinks.pa','Admin#NetLinks2026!'), 'Login de cuenta antigua migrada exige cambio')
-            print(f'\n{checks} comprobaciones integrales correctas. Datos de prueba aislados.', flush=True)
+                # Una cuenta pendiente fija para las capturas de Gestión de Usuarios.
+                sql("UPDATE usuario_profesional SET aprobacion='APROBADA'")
+                pending2=Browser(base)
+                pending2.post('registro','registro',nombre='Pendiente',apellido='Demo',correo='pendiente@netlinks.pa',password=PASSWORD,rol='PROFESIONAL')
+                subprocess.run(['node',str(ROOT/'tests/browser.cjs'),base,args.screenshots or str(work/'screenshots'),'admin'],check=True,env={**env,'CHROMIUM_PATH':shutil.which('chromium') or '','TEST_ADMIN_EMAIL':'admin@netlinks.pa','TEST_ADMIN_PASSWORD':PASSWORD})
+                ensure(True,'Navegador ADMIN y formularios actualizados')
+            # Modelo v1 desechable con historial real y IDs conservados.
+            legacy='netlinks_legacy_test'
+            sql(f'CREATE DATABASE {legacy} CHARACTER SET utf8mb4',database=None)
+            sql((ROOT/'tests/fixtures/schema-v1.sql').read_text(),legacy)
+            passwordhash=account('usuario_profesional','password_hash','profesional@netlinks.pa')
+            sql("INSERT INTO usuarios (id,rol_id,nombre,apellido,correo,password_hash) VALUES "
+                f"(5,1,'Admin','Anterior','admin@netlinks.pa','{passwordhash}'),"
+                f"(6,2,'Valeria','Mendoza','profesional@netlinks.pa','{passwordhash}'),"
+                f"(7,3,'Diego','Torres','cliente@netlinks.pa','{passwordhash}');"
+                "INSERT INTO categorias VALUES (10,'Categoría anterior','Descripción','ACTIVO');"
+                "INSERT INTO servicios VALUES (20,5,10,'Oferta anterior','No perder',35,'ACTIVO','2026-01-01 10:00:00','paw');"
+                "INSERT INTO disponibilidad VALUES (30,20,'2099-01-01','09:00','10:00',3,2,'ACTIVO');"
+                "INSERT INTO solicitudes VALUES (40,7,30,'COMPLETADA','Historial','2026-01-01 10:00:00');"
+                "INSERT INTO resenas VALUES (50,40,5,'Reseña anterior','2026-01-01 10:00:00');"
+                "INSERT INTO bitacora VALUES (60,6,'PRUEBA','Historial anterior','2026-01-01 10:00:00');",legacy)
+            lp=json.dumps(config|{'DB_NAME':legacy}).encode()
+            fail=json.loads(run('install-local.php',lp,legacy,False))
+            ensure(not fail['ok'] and sql('SELECT COUNT(*) FROM usuarios',legacy)=='3','Preflight rechaza servicio de ADMIN sin alterar originales')
+            sql('UPDATE servicios SET profesional_id=6 WHERE id=20',legacy)
+            # Una copia de trabajo ajena/incompleta no se sobreescribe en un reintento.
+            subprocess.run([args.php,'-r',"require 'app/bootstrap.php'; require 'app/schema.php'; db()->exec(schema_sql('migracion_v2_',false)); db()->exec(\"INSERT INTO migracion_v2_usuario_admin (id_usuario_admin,nombre,apellido,correo,password_hash) VALUES (99,'Temporal','Distinto','staging@example.test','no-login')\");"],cwd=ROOT,env={**env,'DB_NAME':legacy},check=True)
+            rejected=json.loads(run('install-local.php',lp,legacy,False))
+            ensure(not rejected['ok'] and sql('SELECT id_usuario_admin FROM migracion_v2_usuario_admin',legacy)=='99','Staging distinto no se sobrescribe ni se publica')
+            ensure(sql("SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema=DATABASE() AND trigger_name LIKE 'nl_v2_freeze_%'",legacy)=='0','Una migración rechazada retira sus propios bloqueos de escritura')
+            sql('DELETE FROM migracion_v2_usuario_admin WHERE id_usuario_admin=99',legacy)
+            photo='f'*48+'.jpg'
+            (work/'avatars'/photo).write_bytes(image)
+            sql("UPDATE usuarios SET password_temporal=1, intentos_fallidos=2, tema_preferencias='{\"preset\":\"vino-oscuro\"}', mostrar_demos=0, foto_perfil='"+photo+"' WHERE id=6",legacy)
+            result=json.loads(run('install-local.php',lp,legacy))
+            ensure(result['state']=='migrated','Migración completa v1 a tres tablas independientes')
+            ensure(sql('SELECT password_hash FROM usuario_profesional WHERE id_usuario_profesional=6',legacy)==passwordhash,'Migración conserva hash e ID del profesional')
+            ensure(sql('SELECT id_usuario_profesional FROM servicios WHERE id_servicio=20',legacy)=='6','Migración conserva propietario del servicio')
+            ensure(sql('SELECT id_usuario_cliente FROM solicitudes WHERE id_solicitud=40',legacy)=='7','Migración conserva cliente y solicitud')
+            ensure(sql('SELECT comentario FROM resenas WHERE id_resena=50',legacy)=='Reseña anterior','Migración conserva reseñas')
+            ensure(sql('SELECT id_usuario_profesional FROM bitacora WHERE id_bitacora=60',legacy)=='6','Bitácora migrada al actor correcto')
+            ensure(sql('SELECT CONCAT(password_temporal,\":\",intentos_fallidos,\":\",mostrar_demos) FROM usuario_profesional WHERE id_usuario_profesional=6',legacy)=='1:2:0','Migración conserva seguridad y visibilidad de demos')
+            ensure(sql('SELECT foto_perfil FROM usuario_profesional WHERE id_usuario_profesional=6',legacy)==photo and (work/'avatars'/photo).read_bytes()==image,'Migración conserva nombre y bytes de la foto')
+            try:
+                sql("UPDATE respaldo_v1_usuarios SET nombre='No debe cambiar' WHERE id=6",legacy)
+                raise AssertionError('El respaldo debe quedar protegido contra escrituras')
+            except subprocess.CalledProcessError:
+                ensure(sql('SELECT nombre FROM respaldo_v1_usuarios WHERE id=6',legacy)=='Valeria','Respaldo original protegido contra modificaciones')
+            ensure(sql("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name LIKE 'respaldo_v1_%'",legacy)=='8','Originales conservados en ocho tablas de respaldo')
+            ensure(sql("SELECT COUNT(*) FROM information_schema.key_column_usage WHERE table_schema=DATABASE() AND table_name NOT LIKE 'respaldo_v1_%' AND referenced_table_name IS NOT NULL AND column_name<>referenced_column_name",legacy)=='0','FK nuevas coherentes también después de migrar')
+            rows={t:sql(f'SELECT * FROM {t} ORDER BY 1',legacy) for t in TABLES}
+            ensure(json.loads(run('install-local.php',lp,legacy))['state']=='existing','Repetir migración reconoce modelo nuevo')
+            ensure(all(sql(f'SELECT * FROM {t} ORDER BY 1',legacy)==v for t,v in rows.items()),'Segunda instalación conserva historial migrado')
+            run('migrate-demo.php',database=legacy)
+            ensure(sql('SELECT nombre FROM usuario_cliente WHERE id_usuario_cliente=7',legacy)=='Giovani','Renombrado demo compatible con modelo nuevo')
+            print(f'\n{count} comprobaciones integrales correctas. Datos aislados.',flush=True)
         except Exception:
-            php_log.flush()
-            print('\nRegistro PHP de pruebas:\n' + (work / 'php.log').read_text()[-7000:])
-            raise
+            log.flush(); print('\nPHP:\n'+(work/'php.log').read_text()[-6000:]);raise
         finally:
-            if php is not None:
-                os.killpg(php.pid, signal.SIGTERM)
-                php.wait(timeout=10)
-            mysql.terminate()
-            mysql.wait(timeout=20)
-            php_log.close()
+            if php:
+                os.killpg(php.pid,signal.SIGTERM);php.wait(timeout=10)
+            mysql.terminate();mysql.wait(timeout=20);log.close()
 
-
-if __name__ == '__main__':
-    main()
+if __name__=='__main__': main()

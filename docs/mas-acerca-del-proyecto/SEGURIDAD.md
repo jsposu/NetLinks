@@ -6,6 +6,8 @@
 
 En **Gestión de Usuarios**, ADMIN puede crear, editar y desactivar cuentas, aprobar o rechazar profesionales y gestionar bloqueos. La lista **Usuarios** permite filtrar **Todos / Pendientes / Bloqueados**.
 
+Las cuentas están en `usuario_admin`, `usuario_profesional` y `usuario_cliente`. Sesiones y acciones usan tipo + ID, porque el mismo número puede existir en tablas distintas. La lista unificada usa `vista_usuarios`, solo de lectura. El correo no puede repetirse entre tipos: las altas y cambios de correo/tipo se serializan en PHP mediante un bloqueo de MySQL.
+
 - **Registro profesional:** empieza **PENDIENTE**. No permite iniciar sesión, publicar ni realizar acciones hasta que ADMIN pulse **Aprobar** o cambie la aprobación desde **Editar**. También puede rechazarla o volver a dejarla pendiente.
 - **Clientes:** pueden registrarse y entrar sin aprobación.
 - **Profesionales creados por ADMIN:** pueden quedar aprobados directamente.

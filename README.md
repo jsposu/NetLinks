@@ -19,7 +19,7 @@ python3 instalar.py
 python3 instalar.py --xampp /opt/lampp --no-browser
 ```
 
-El instalador crea la base `netlinks` y copia el sitio a `htdocs/NetLinks`. Para actualizar, ejecútalo nuevamente: conserva los registros, las contraseñas personalizadas y las fotos. Requiere Python 3.9+, sin paquetes externos. Si faltan permisos, usa una terminal de administrador o `sudo` en Linux.
+El instalador crea la base `netlinks` y copia el sitio a `htdocs/NetLinks`. Para actualizar, ejecútalo nuevamente: conserva registros, contraseñas y fotos. Si detecta el modelo antiguo, migra las cuentas a tres tablas independientes y conserva los originales como `respaldo_v1_*`. Antes de migrar, respalda SQL/fotos y cierra el uso del sitio. Requiere Python 3.9+ sin paquetes externos; usa terminal de administrador o `sudo` si faltan permisos.
 
 Abre **http://localhost/NetLinks/public/**.
 
@@ -62,11 +62,12 @@ app/
   bootstrap.php              Configuración, conexión, sesiones y permisos
   actions.php                Formularios y reglas de negocio
   auth.php                   Login, intentos fallidos y bloqueos
+  accounts.php / schema.php   Cuentas separadas y migración del modelo anterior
   appearance.php / icons.php  Temas e iconos disponibles
   avatars.php                Validación y almacenamiento de fotos
   professional-templates.php  Ejemplos visuales, sin usuarios reales
 bin/                         Scripts de instalación y administración
-database/schema.sql          Las ocho tablas y sus relaciones
+database/schema.sql          Nueve tablas y una vista de consulta
 public/
   index.php / avatar.php     Entrada de la web y entrega de fotos
   assets/css/styles.css      Estilos, colores y diseño adaptable
@@ -81,22 +82,25 @@ instalar.py                  Instalador y actualizador para XAMPP
 
 ## Base de Datos
 
-La base **`netlinks`** utiliza InnoDB y `utf8mb4`. Cada tabla tiene un `id` como llave primaria; las llaves foráneas relacionan sus registros sin duplicar toda la información.
+La base **`netlinks`** utiliza InnoDB y `utf8mb4`. Las cuentas se guardan en **tres tablas independientes**, sin una tabla común `usuarios` ni una tabla `roles`. Cada llave foránea tiene **exactamente el mismo nombre** que la primaria a la que apunta.
 
-| Tabla | Qué guarda | Relaciones principales |
+| Tabla | Llave primaria | Relaciones principales |
 | --- | --- | --- |
-| `roles` | ADMIN, PROFESIONAL y CLIENTE | Un rol puede pertenecer a muchos usuarios. |
-| `usuarios` | Cuentas, seguridad y preferencias | `rol_id` → `roles.id`; publica servicios, hace solicitudes y registra acciones. |
-| `categorias` | Clasificación de las ofertas | Una categoría agrupa muchos servicios. |
-| `servicios` | Título, descripción, precio, icono y estado | `profesional_id` → `usuarios.id`; `categoria_id` → `categorias.id`. |
-| `disponibilidad` | Fechas, horas y cupos | `servicio_id` → `servicios.id`; un servicio tiene varios horarios. |
-| `solicitudes` | Reservas, notas y estado de atención | `cliente_id` → `usuarios.id`; `disponibilidad_id` → `disponibilidad.id`. |
-| `resenas` | Calificación y comentario | `solicitud_id` → `solicitudes.id`; como máximo una reseña por solicitud. |
-| `bitacora` | Acciones realizadas y sus fechas | `usuario_id` → `usuarios.id`, opcional para acciones del sistema. |
+| `usuario_admin` | `id_usuario_admin` | Cuenta administrativa, credenciales y preferencias propias. |
+| `usuario_profesional` | `id_usuario_profesional` | Cuenta profesional; es la propietaria de sus servicios. |
+| `usuario_cliente` | `id_usuario_cliente` | Cuenta cliente; es la propietaria de sus solicitudes. |
+| `categorias` | `id_categoria` | Una categoría agrupa muchos servicios. |
+| `servicios` | `id_servicio` | `id_usuario_profesional` → `usuario_profesional.id_usuario_profesional`; `id_categoria` → `categorias.id_categoria`. |
+| `disponibilidad` | `id_disponibilidad` | `id_servicio` → `servicios.id_servicio`. |
+| `solicitudes` | `id_solicitud` | `id_usuario_cliente` → `usuario_cliente.id_usuario_cliente`; `id_disponibilidad` → `disponibilidad.id_disponibilidad`. |
+| `resenas` | `id_resena` | `id_solicitud` → `solicitudes.id_solicitud`, único. |
+| `bitacora` | `id_bitacora` | Una de `id_usuario_admin`, `id_usuario_profesional` o `id_usuario_cliente` apunta a la tabla del mismo nombre; las tres quedan vacías en acciones del sistema. |
 
 En resumen: **un profesional publica servicios → cada servicio ofrece horarios → un cliente solicita un horario → una atención completada puede recibir una reseña**. La reserva descuenta el cupo dentro de una transacción para evitar sobrecupos; cancelar devuelve ese cupo una sola vez.
 
 La foto se guarda como archivo en `storage/avatars/`; la base conserva solo su nombre. GitHub contiene el esquema y el código, no los registros de tu instalación.
+
+`vista_usuarios` permite listar las tres clases en Gestión de Usuarios; es una **vista de solo lectura**, no una cuarta tabla de cuentas. La identidad es **tipo + ID**: un administrador y un cliente pueden tener ambos el número 1 sin ser la misma cuenta. Los correos se mantienen únicos entre las tres tablas desde PHP.
 
 ---
 

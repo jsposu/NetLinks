@@ -1,51 +1,90 @@
 # Base de datos en detalle
 
-[Índice](README.md) · [Resumen y tabla de relaciones](../../README.md#base-de-datos)
+[Índice](README.md) · [Tabla de relaciones](../../README.md#base-de-datos)
 
-## Conexión y almacenamiento
+## Tres tablas de cuentas independientes
 
-La aplicación usa **MySQL/MariaDB de XAMPP**, normalmente una base llamada **`netlinks`**. El diseño está en [`database/schema.sql`](../../database/schema.sql). Todas las tablas usan **InnoDB**, para transacciones y claves foráneas, y **`utf8mb4`**, para acentos, ñ y otros caracteres.
+El modelo actual tiene **nueve tablas físicas activas**:
 
-PHP se conecta mediante **PDO**, desde `app/bootstrap.php`. La configuración se toma de `.env`: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`. Las variables de entorno tienen prioridad. Las consultas con datos del usuario usan parámetros preparados, no concatenación de esos valores al SQL. PHP y la conexión trabajan con hora de Panamá (UTC−5).
+1. `usuario_admin`, con PK `id_usuario_admin`.
+2. `usuario_profesional`, con PK `id_usuario_profesional`.
+3. `usuario_cliente`, con PK `id_usuario_cliente`.
+4. `categorias`, con PK `id_categoria`.
+5. `servicios`, con PK `id_servicio`.
+6. `disponibilidad`, con PK `id_disponibilidad`.
+7. `solicitudes`, con PK `id_solicitud`.
+8. `resenas`, con PK `id_resena`.
+9. `bitacora`, con PK `id_bitacora`.
 
-**GitHub contiene el esquema y el código, no la base en ejecución.** Hacer push no sube registros de MySQL ni actualiza automáticamente XAMPP. Cada instalación conserva sus propios usuarios, solicitudes y archivos.
+No hay tabla activa `usuarios`, tabla `roles` ni columna `rol_id`. El tipo de cuenta se obtiene de la tabla a la que pertenece.
 
-## Diagrama y relaciones
+Cada tabla de cuenta contiene sus propios nombre, apellido, correo, hash de contraseña, contraseña temporal, estado, aprobación, intentos fallidos, bloqueo, tema, visibilidad de demos, foto y fecha de creación. Se conserva una estructura común de campos para poder usar las mismas pantallas, pero no existe una fila compartida de autenticación.
 
-Cada tabla tiene un `id` autoincremental como llave primaria. Las llaves foráneas guardan el ID del registro relacionado:
+## Convención de llaves: mismo nombre en origen y destino
+
+```text
+servicios.id_usuario_profesional → usuario_profesional.id_usuario_profesional
+servicios.id_categoria          → categorias.id_categoria
+disponibilidad.id_servicio      → servicios.id_servicio
+solicitudes.id_usuario_cliente  → usuario_cliente.id_usuario_cliente
+solicitudes.id_disponibilidad   → disponibilidad.id_disponibilidad
+resenas.id_solicitud            → solicitudes.id_solicitud
+bitacora.id_usuario_admin       → usuario_admin.id_usuario_admin
+bitacora.id_usuario_profesional → usuario_profesional.id_usuario_profesional
+bitacora.id_usuario_cliente     → usuario_cliente.id_usuario_cliente
+```
+
+Las PK son autoincrementales. Una FK comprueba que exista el registro en **la tabla concreta**, no solamente un ID en una lista común.
 
 ```mermaid
 erDiagram
-    roles ||--o{ usuarios : asigna
-    usuarios ||--o{ servicios : publica
+    usuario_profesional ||--o{ servicios : publica
     categorias ||--o{ servicios : clasifica
     servicios ||--o{ disponibilidad : ofrece
     disponibilidad ||--o{ solicitudes : recibe
-    usuarios ||--o{ solicitudes : solicita
+    usuario_cliente ||--o{ solicitudes : solicita
     solicitudes ||--o| resenas : permite
-    usuarios o|--o{ bitacora : registra
+    usuario_admin o|--o{ bitacora : registra
+    usuario_profesional o|--o{ bitacora : registra
+    usuario_cliente o|--o{ bitacora : registra
 ```
 
-Un profesional publica varios servicios; cada servicio tiene varios horarios, y cada horario puede recibir varias solicitudes mientras tenga cupos. Una solicitud pertenece a un cliente y admite como máximo una reseña.
+Una solicitud obtiene su servicio mediante disponibilidad; una reseña obtiene cliente y servicio mediante solicitud. No se duplican esas relaciones.
 
-No se repite `servicio_id` en solicitudes: se obtiene a través de su disponibilidad. Una reseña obtiene el cliente y el servicio mediante la solicitud. Así se evita duplicar relaciones que podrían quedar inconsistentes.
+## IDs repetidos, login y correo
 
-La base comprueba que los IDs relacionados existan. **PHP comprueba además el rol y la propiedad**: quien publica debe ser profesional/ADMIN, quien reserva debe ser cliente y cada persona solo modifica lo que le corresponde. Una FK no valida por sí sola esos permisos.
+`usuario_admin.id_usuario_admin=1` y `usuario_cliente.id_usuario_cliente=1` pueden coexistir. Por eso las sesiones, fotos y acciones administrativas usan siempre **tipo + ID**. Mandar el ID de un cliente no permite editar el administrador con ese mismo número.
 
-## Reserva y protección de cupos
+`vista_usuarios` es una unión de lectura (`UNION ALL`) para mostrar cuentas en Gestión de Usuarios, localizar correos y obtener conteos. **No es una tabla física de cuentas, no almacena datos y no recibe INSERT/UPDATE ni FK.** Sus columnas `id` y `rol` son alias de presentación. También pueden aparecer alias `AS id` en consultas de pantallas; no son nombres de llaves reales.
 
-Supongamos que Andres publica soporte técnico y agrega un horario de tres cupos:
+El login localiza el correo y verifica la contraseña contra la tabla correspondiente. Las actualizaciones y bloqueos se ejecutan directamente en esa tabla mediante `app/accounts.php`.
 
-1. Se crea una fila en `servicios` con su ID como propietario.
-2. Se crea una fila en `disponibilidad` con `cupos_total=3` y `cupos_disponibles=3`.
-3. Giovani elige ese horario. PHP inicia una transacción y lo lee con **`SELECT … FOR UPDATE`**.
-4. Dentro de la transacción valida que el horario sea futuro y activo, el servicio/profesional/categoría estén habilitados, el profesional aprobado, haya cupos y el cliente no tenga ya una solicitud no cancelada en ese horario.
-5. Descuenta un cupo e inserta la solicitud como `PENDIENTE`, junto con la acción en bitácora.
-6. Si todo funciona, confirma con **`COMMIT`**. Si falla algo, ejecuta **`ROLLBACK`**: no queda una solicitud sin descuento ni un cupo descontado sin solicitud.
+Cada tabla tiene un `UNIQUE(correo)`. Como SQL no aplica ese índice entre tablas distintas, PHP usa un bloqueo asesor de MySQL (`GET_LOCK`) en altas, cambios de correo y cambios de tipo, comprueba las tres tablas y confirma todo en una transacción. No se permite el mismo correo en dos tipos. Si introduces datos directamente por SQL, debes respetar esa regla; ante un conflicto, el login rechaza la ambigüedad.
 
-El bloqueo de fila hace esperar a otras reservas del mismo horario. Si dos clientes solicitan simultáneamente el último cupo, uno lo obtiene y el otro encuentra el horario sin disponibilidad; no quedan cupos negativos.
+## Seguridad y cambios de tipo
 
-### Estados y cancelación
+En las tres tablas existen `estado`, `password_hash`, `password_temporal`, `intentos_fallidos`, `bloqueado_hasta`, `aprobacion`, `tema_preferencias`, `mostrar_demos` y `foto_perfil`.
+
+- Los profesionales que se registran por sí mismos quedan `PENDIENTE`. Clientes y cuentas demo iniciales están aprobados.
+- Tres fallos de login bloquean la cuenta específica durante 15 minutos. Se usa una transacción y `SELECT … FOR UPDATE` sobre su tabla física; otro usuario con el mismo ID no se bloquea.
+- Desbloquear no aprueba ni reactiva cuentas. Los permisos se consultan en cada petición; sesiones antiguas sin tipo deben iniciar sesión nuevamente.
+- Las claves solo se guardan como hash. Las temporales deben cambiarse antes de operar.
+- ADMIN puede cambiar de tipo una cuenta sin servicios ni solicitudes: la mueve a la tabla destino y reasigna su actor de bitácora dentro de la misma transacción. El ID de destino puede ser distinto. Se conservan contraseña, preferencias y fechas, y la sesión del tipo anterior deja de ser válida.
+- Una cuenta con servicios/solicitudes no cambia de tipo: se conserva su relación e historial. ADMIN no puede quitarse su propio acceso.
+
+## Servicios y reservas
+
+Un servicio pertenece exclusivamente a `usuario_profesional`. ADMIN lo puede editar, desactivar o crear **en nombre de un profesional activo y aprobado**, seleccionado en el formulario; no es su propietario directo.
+
+Para reservar:
+
+1. PHP inicia una transacción y bloquea el horario por `id_disponibilidad`.
+2. Verifica fecha futura, horario activo, cupos, servicio/categoría habilitados y profesional aprobado.
+3. Comprueba que el cliente no tenga ya una solicitud no cancelada en ese horario.
+4. Descuenta un cupo, inserta la solicitud y la bitácora.
+5. Confirma con `COMMIT`; cualquier error revierte los cambios con `ROLLBACK`.
+
+Si dos clientes intentan reservar el último cupo, el bloqueo de fila hace esperar a uno y evita cupos negativos.
 
 ```text
 PENDIENTE ──→ ACEPTADA ──→ COMPLETADA
@@ -53,78 +92,51 @@ PENDIENTE ──→ ACEPTADA ──→ COMPLETADA
     └────────────┴───────→ CANCELADA
 ```
 
-El profesional propietario o ADMIN acepta, completa o cancela. El cliente propietario solo puede cancelar mientras esté pendiente o aceptada.
+El profesional propietario y ADMIN gestionan los estados; el cliente solo cancela sus propias atenciones pendientes/aceptadas. Cancelar devuelve un cupo **una sola vez**. Una atención completada no se vuelve a abrir.
 
-Cancelar devuelve **un cupo una sola vez**, bajo transacción. Repetir la cancelación no aumenta nuevamente los cupos. Una atención completada no se vuelve a abrir.
+Solo el cliente de una solicitud completada puede reseñar. La base impone `UNIQUE(id_solicitud)` y calificación entre 1 y 5.
 
-### Reseñas
+## Bitácora y datos adicionales
 
-PHP exige una solicitud completada que pertenezca al cliente de la sesión. La base también impone `UNIQUE(solicitud_id)` y `CHECK(calificacion BETWEEN 1 AND 5)`.
+Cada fila de bitácora contiene tres FK opcionales, una por tipo de cuenta. Una restricción permite **como máximo una** no vacía; si todas son `NULL`, es una acción del sistema. No es una relación ambigua hacia una tabla común.
 
-## Seguridad y aprobación en `usuarios`
+Las preferencias se guardan en la tabla física de cada cuenta; las de visitantes quedan en su navegador. `foto_perfil` solo guarda un nombre aleatorio: el archivo está en `storage/avatars/`, y su URL incluye tipo + ID. `servicios.icono` es un identificador del catálogo SVG, no HTML.
 
-| Campo | Función |
-| --- | --- |
-| `rol_id` | Define ADMIN, PROFESIONAL o CLIENTE. |
-| `estado` | `ACTIVO` o `INACTIVO`. Desactivar impide acceso sin borrar cuenta ni historial. |
-| `aprobacion` | `PENDIENTE`, `APROBADA` o `RECHAZADA`. Los profesionales autorregistrados empiezan pendientes; clientes y cuentas demo iniciales están aprobados. |
-| `password_hash` | Hash generado por `password_hash` y verificado por `password_verify`; no es una contraseña en texto plano. |
-| `password_temporal` | Obliga a cambiar la clave inicial de demostración; pasa a `0` al cambiarla. |
-| `intentos_fallidos` | Fallos consecutivos de login; un inicio correcto o desbloqueo reinicia el contador. |
-| `bloqueado_hasta` | Fecha/hora del fin del bloqueo de 15 minutos tras el tercer fallo; puede ser `NULL`. |
+Las demos de Henry, Paul y Omar están fuera de las tablas y no generan cuentas. Una categoría nueva se crea junto al servicio, reutiliza nombres activos y no puede reactivar una categoría deshabilitada por ADMIN.
 
-El contador se actualiza con transacción y bloqueo de fila, de modo que los fallos concurrentes no pierden incrementos. El bloqueo es por cuenta en MySQL, no por cookie. Al vencer, el siguiente intento reinicia la serie; ADMIN también puede desbloquear.
+Las bajas son lógicas mediante `INACTIVO`; no hay borrados en cascada de atenciones o reseñas. Precio no negativo, hora final posterior, cupos válidos e índices de catálogo/horarios/bitácora se mantienen. No se procesan pagos ni se guarda precio histórico por reserva.
 
-Desbloquear no cambia la aprobación ni reactiva una cuenta inactiva. Los permisos se revisan en cada petición: bloquear, desactivar o retirar aprobación impide seguir usando una sesión abierta. La sesión PHP identifica al usuario; no existe una tabla adicional de sesiones en este modelo.
+## Conexión, creación y migración
 
-## Preferencias, fotos y ejemplos
+PDO toma `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD` de `.env`; las variables de entorno tienen prioridad. La base usa InnoDB, `utf8mb4` y hora de Panamá (UTC−5). Las consultas usan parámetros preparados.
 
-- **`usuarios.tema_preferencias`:** texto con un JSON validado del tema y sus colores. La apariencia del visitante sin cuenta solo está en su navegador.
-- **`usuarios.mostrar_demos`:** controla si ese profesional ve las demostraciones; no elimina ofertas reales ni afecta a otros usuarios.
-- **`usuarios.foto_perfil`:** solo el nombre aleatorio del JPEG. Los bytes están en `storage/avatars/`, no dentro de la base; respalda ambas cosas.
-- **`servicios.icono`:** identificador permitido, como `computer` o `camera`, no SVG enviado por el usuario.
-- **Henry, Paul y Omar:** ejemplos en `app/professional-templates.php`, fuera de las tablas. Usarlos rellena un formulario; publicarlos crea una oferta bajo el ID del profesional de la sesión.
+El esquema nuevo está en [`database/schema.sql`](../../database/schema.sql). La migración está en `app/schema.php` y la ejecuta `bin/install-local.php`. Conserva los IDs antiguos, hashes, preferencias, bloqueos, fotos e historial. Los originales se archivan como `respaldo_v1_*`; no se usan para login ni consultas nuevas. Esas ocho tablas extra son respaldo, no parte del modelo activo.
 
-Crear una categoría desde un servicio reutiliza un nombre activo existente o inserta una fila en `categorias`. Ambos registros se guardan en la misma transacción; no se permite reactivar una categoría deshabilitada por ADMIN.
+Consulta [Actualizaciones](ACTUALIZACIONES.md) antes de migrar. GitHub solo contiene el código y esquema, no los registros de MySQL ni las fotos reales.
 
-## Integridad e historial
+## Consultas de ejemplo
 
-Además de las FK, el esquema incluye:
-
-- Correo de usuario, nombre de categoría y nombre de rol únicos.
-- Horario único por servicio, fecha y hora inicial.
-- Precio no negativo; hora final posterior a la inicial; cupos totales positivos y disponibles no mayores al total.
-- Una reseña por solicitud y calificación entre 1 y 5.
-- Índices para catálogo por estado/categoría, solicitudes por horario/cliente/estado y bitácora por fecha.
-
-Las bajas son lógicas: se cambia `estado` a `INACTIVO` en usuarios, servicios, categorías u horarios, en lugar de borrarlos. No hay borrados en cascada que eliminen automáticamente solicitudes o reseñas. Las acciones relevantes quedan en `bitacora`, consultable por ADMIN en Reportes. Su usuario puede ser `NULL` en acciones del sistema y sus detalles no guardan contraseñas.
-
-El precio del servicio es el precio actual de la oferta. El sistema **no procesa pagos**, no conserva un precio histórico por reserva ni calcula ingresos cobrados.
-
-## Instalación y consultas de lectura
-
-`instalar.py` ejecuta `bin/install-local.php`: crea base/tablas solo si faltan y agrega las columnas de las migraciones explícitas. Luego prepara cuentas iniciales cuando corresponde y verifica la instalación. No reconstruye la base en cada actualización. Las excepciones de las cuentas demo están en [Actualizaciones](ACTUALIZACIONES.md).
-
-En phpMyAdmin, selecciona tu base y ejecuta estas consultas para inspeccionar datos:
+En phpMyAdmin, selecciona tu base:
 
 ```sql
--- Servicios y propietarios, sin exponer hashes de contraseña.
-SELECT s.id, s.titulo, s.precio, s.estado,
-       CONCAT(u.nombre, ' ', u.apellido) AS profesional,
+SELECT s.id_servicio, s.titulo, s.precio,
+       CONCAT(p.nombre, ' ', p.apellido) AS profesional,
        c.nombre AS categoria
 FROM servicios AS s
-JOIN usuarios AS u ON u.id = s.profesional_id
-JOIN categorias AS c ON c.id = s.categoria_id;
+JOIN usuario_profesional AS p
+  ON p.id_usuario_profesional = s.id_usuario_profesional
+JOIN categorias AS c ON c.id_categoria = s.id_categoria;
 
--- Solicitudes, horarios y cupos restantes.
-SELECT so.id, so.estado, s.titulo, d.fecha, d.hora_inicio,
-       d.cupos_disponibles,
-       CONCAT(u.nombre, ' ', u.apellido) AS cliente
+SELECT so.id_solicitud, so.estado, s.titulo, d.fecha,
+       d.hora_inicio, d.cupos_disponibles,
+       CONCAT(c.nombre, ' ', c.apellido) AS cliente
 FROM solicitudes AS so
-JOIN usuarios AS u ON u.id = so.cliente_id
-JOIN disponibilidad AS d ON d.id = so.disponibilidad_id
-JOIN servicios AS s ON s.id = d.servicio_id
-ORDER BY so.creada_en DESC;
+JOIN usuario_cliente AS c ON c.id_usuario_cliente = so.id_usuario_cliente
+JOIN disponibilidad AS d ON d.id_disponibilidad = so.id_disponibilidad
+JOIN servicios AS s ON s.id_servicio = d.id_servicio;
+
+-- Vista unificada de lectura: no expone hashes en esta consulta.
+SELECT rol, id, nombre, apellido, correo, estado FROM vista_usuarios;
 ```
 
-En una instalación nueva pueden devolver cero filas: las demos son visuales y aún no hay servicios publicados o solicitudes. No significa que las tablas estén mal creadas.
+Una instalación nueva puede no tener ofertas reales: las demos visuales no insertan servicios.

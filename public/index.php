@@ -29,7 +29,9 @@ try {
             error_log((string)$ex);
             flash($ex->getCode() === '23000' ? 'Ese registro ya existe o está relacionado con otros datos. Revisa correo, categoría, horario o reseña.' : 'No se pudo guardar el cambio. Inténtalo otra vez.', 'error');
         }
-        redirect(isset($pages[$page]) ? $page : 'catalogo', isset($_GET['id']) ? ['id'=>(int)$_GET['id']] : []);
+        $params = isset($_GET['id']) ? ['id'=>(int)$_GET['id']] : [];
+        if (is_string($_GET['tipo'] ?? null) && isset(ACCOUNT_TABLES[$_GET['tipo']])) $params['tipo'] = $_GET['tipo'];
+        redirect(isset($pages[$page]) ? $page : 'catalogo', $params);
     }
     if (!empty(user()['password_temporal']) && $page !== 'perfil') redirect('perfil');
     if (!empty($pages[$page][1])) require_role($pages[$page][1]);

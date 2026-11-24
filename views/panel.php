@@ -1,9 +1,9 @@
 <?php
 $u = require_role();
-$scope = $u['rol'] === 'CLIENTE' ? ' WHERE so.cliente_id=?' : ($u['rol'] === 'PROFESIONAL' ? ' WHERE s.profesional_id=?' : '');
+$scope = $u['rol'] === 'CLIENTE' ? ' WHERE so.id_usuario_cliente=?' : ($u['rol'] === 'PROFESIONAL' ? ' WHERE s.id_usuario_profesional=?' : '');
 $params = $scope ? [$u['id']] : [];
-$counts = query("SELECT COUNT(*) AS total, COALESCE(SUM(so.estado='PENDIENTE'),0) AS pendientes, COALESCE(SUM(so.estado='COMPLETADA'),0) AS completadas FROM solicitudes so JOIN disponibilidad d ON d.id=so.disponibilidad_id JOIN servicios s ON s.id=d.servicio_id $scope", $params)->fetch();
-$recent = query("SELECT so.*, s.titulo, d.fecha, d.hora_inicio FROM solicitudes so JOIN disponibilidad d ON d.id=so.disponibilidad_id JOIN servicios s ON s.id=d.servicio_id $scope ORDER BY so.creada_en DESC, so.id DESC LIMIT 5", $params)->fetchAll();
+$counts = query("SELECT COUNT(*) AS total, COALESCE(SUM(so.estado='PENDIENTE'),0) AS pendientes, COALESCE(SUM(so.estado='COMPLETADA'),0) AS completadas FROM solicitudes so JOIN disponibilidad d ON d.id_disponibilidad=so.id_disponibilidad JOIN servicios s ON s.id_servicio=d.id_servicio $scope", $params)->fetch();
+$recent = query("SELECT so.*, so.id_solicitud AS id, s.titulo, d.fecha, d.hora_inicio FROM solicitudes so JOIN disponibilidad d ON d.id_disponibilidad=so.id_disponibilidad JOIN servicios s ON s.id_servicio=d.id_servicio $scope ORDER BY so.creada_en DESC, so.id_solicitud DESC LIMIT 5", $params)->fetchAll();
 ?>
 <div class="page-heading"><div><span class="eyebrow">MI ESPACIO / <?= e($u['rol']) ?></span><h1>Hola, <?= e($u['nombre']) ?><span class="gold">.</span></h1><p class="muted">Tus conexiones, tus proyectos y tus próximos pasos.</p></div><a class="button" href="<?= e(url($u['rol'] === 'CLIENTE' ? 'catalogo' : 'servicios')) ?>"><?= $u['rol'] === 'CLIENTE' ? 'Explorar servicios ↗' : 'Gestionar servicios ↗' ?></a></div>
 <div class="stats-grid"><article class="stat panel"><span>Solicitudes totales</span><strong><?= $counts['total'] ?></strong><small>En tu espacio</small></article><article class="stat panel"><span>Pendientes</span><strong><?= $counts['pendientes'] ?></strong><small>Por confirmar</small></article><article class="stat panel"><span>Completadas</span><strong><?= $counts['completadas'] ?></strong><small>Conexiones realizadas</small></article></div>

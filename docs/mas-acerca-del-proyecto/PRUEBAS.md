@@ -20,7 +20,9 @@ python3 tests/integration.py --php /opt/lampp/bin/php
 
 Requiere MariaDB de sistema. Levanta servidores MariaDB y PHP desechables; **no inicia ni altera XAMPP**. En este entorno utiliza `/tmp/opencode` para sus archivos temporales.
 
-Recorre flujos HTTP de registro, aprobación, login, bloqueos, servicios, categorías, reservas concurrentes, cancelaciones, reseñas, temas y fotos. También verifica conservación de datos y claves durante las migraciones.
+Recorre flujos HTTP de registro, aprobación, login, bloqueos, servicios, categorías, reservas concurrentes, cancelaciones, reseñas, temas y fotos. Comprueba las nueve tablas nuevas, FK con nombres idénticos, sesiones con IDs repetidos, unicidad de correo entre tipos y cambios de tipo sin pérdida de bitácora. También migra una base v1 desechable con servicios/solicitudes/reseñas y verifica hashes, IDs y respaldos.
+
+`tests/fixtures/schema-v1.sql` representa exclusivamente el esquema histórico para estas pruebas; no es el esquema de instalación actual. El actual es `database/schema.sql`.
 
 Las pruebas de fotos utilizan un directorio temporal mediante `NETLINKS_AVATAR_DIR`; no escriben en las fotos reales del proyecto.
 

@@ -15,7 +15,7 @@ Fuente: `NetLinks-Entregable1.pptx`, 8 diapositivas. Tema: portal de servicios p
 | Reseña de 1–5, solo atención completada | Acción `resena`; propietario, estado y llave única por solicitud |
 | Perfil y cambio de contraseña | `views/perfil.php`; verifica contraseña actual |
 | Reportes básicos y bitácora ADMIN | `views/reportes.php`; usuarios por rol, servicios por categoría, solicitudes por estado y reseñas; bitácora paginada |
-| Ocho entidades y relaciones del PPT | `database/schema.sql`: roles, usuarios, categorías, servicios, disponibilidad, solicitudes, reseñas y bitácora |
+| Entidades y relaciones del PPT, ajustadas por solicitud posterior | Modelo actual: nueve tablas; las cuentas se separan en `usuario_admin`, `usuario_profesional` y `usuario_cliente`. No hay tabla activa `usuarios` ni `roles`. |
 | Paleta, tipografías y adaptabilidad | Paleta original del PPT conservada como tema; por solicitud posterior, tipografía de sistema estilo Apple en toda la interfaz en lugar de Georgia/Calibri |
 | Seguridad y mensajes | `security/SEGURIDAD.md`; consultas preparadas, escape HTML, CSRF, sesiones y mensajes sin datos técnicos |
 
@@ -24,25 +24,25 @@ Fuente: `NetLinks-Entregable1.pptx`, 8 diapositivas. Tema: portal de servicios p
 - El catálogo es público. El registro solo permite cliente o profesional; ADMIN se crea por consola o por otro administrador.
 - Los nuevos registros profesionales requieren aprobación de ADMIN para acceder. Los clientes no la requieren; cuentas anteriores y profesionales creados por ADMIN pueden conservar aprobación directa. Aprobación, estado activo y bloqueo de acceso son controles independientes.
 - Tres fallos de login bloquean la cuenta durante 15 minutos, con contador persistente y bloqueo transaccional. ADMIN puede desbloquear o bloquear manualmente desde Gestión de Usuarios.
-- ADMIN supervisa todos los registros. La creación normal de servicios usa al usuario actual como propietario; un ADMIN puede crear servicios administrativos y editar los demás.
+- ADMIN supervisa todos los registros. Un profesional publica sus propios servicios; ADMIN selecciona un profesional activo y aprobado como propietario al crear o reasignar una oferta.
 - No se borran físicamente usuarios, categorías, servicios ni horarios: el estado conserva las relaciones y el historial.
 - Los cupos son por horario de un servicio. No se bloquean horarios entre servicios distintos del mismo profesional; esto queda como posible ampliación.
 - Una cancelación puede hacerse antes o después de la fecha mientras la atención no esté completada. La aplicación no impone pagos ni penalizaciones.
 - El precio mostrado es el precio actual del catálogo. No hay cobros, facturas ni registros de ingresos; no forman parte del PPT.
 - Las reseñas no se inventan: la demo empieza sin reseñas ni solicitudes.
-- El instalador añade explícitamente `usuarios.password_temporal`, `usuarios.tema_preferencias`, `usuarios.mostrar_demos` y `servicios.icono` si faltan y migra los correos de las tres cuentas demo base a `@netlinks.pa`, sin restablecer contraseñas personalizadas. Las nuevas cuentas base deben cambiar su clave temporal antes de operar. Para otros cambios de columnas se debe preparar una migración explícita, con respaldo previo.
-- También migra `aprobacion`, `intentos_fallidos` y `bloqueado_hasta`, conservando aprobadas las cuentas existentes. Renombra las cuentas demo con sus nombres originales a Giovani Sanchez y Andres Sinclair sin cambiar claves ni historial.
+- El modelo actual separa las cuentas en tres tablas físicas. Cada PK se llama `id_<entidad>` y las FK repiten exactamente ese nombre. `vista_usuarios` es una unión de consulta, no una tabla común. Login, fotos y acciones administrativas usan tipo + ID.
+- El instalador migra el modelo anterior a tablas nuevas y conserva los originales como `respaldo_v1_*`, sin borrar hashes, preferencias, bloqueos o historial. Las cuentas antiguas sin campo de aprobación se conservan aprobadas. El renombrado demo a Giovani Sanchez y Andres Sinclair sigue siendo idempotente.
 
 ## Personalización y plantillas (ampliación)
 
 - Se mantiene la paleta del PPT como tema original, con un rediseño minimalista e iconos SVG más grandes.
-- Ajustes ofrece seis temas, colores personalizados, vista previa, comprobación informativa de contraste y restablecimiento. La apariencia por cuenta se guarda en la tabla usuarios; la del invitado, en su navegador. Se conservan las ocho tablas del modelo.
+- Ajustes ofrece seis temas, colores personalizados, vista previa, comprobación informativa de contraste y restablecimiento. La apariencia se guarda en la tabla del tipo de cuenta; la del invitado, en su navegador.
 - Los seis temas se organizan en Vino, Bosque y Océano, cada uno con versión clara y oscura. Se conservan las preferencias personalizadas y se interpretan los identificadores de temas antiguos.
 - Tres demos visuales: Henry Ramirez (computadoras), Paul Zerpa (traducción español–inglés), Omar Herrera (consultoría de redes sociales para veterinarias). No crean cuentas ni servicios, no tienen horarios ni reservas. Un profesional puede cargar una demo como borrador propio y decidir si la publica.
 - Cada cuenta administra únicamente sus ofertas, puede ampliar descripciones, cambiar iconos, precios y horarios o agregar nuevos servicios. ADMIN mantiene supervisión global.
 - Quitar todos los ejemplos solo cambia la preferencia personal del profesional, sin afectar a otras cuentas. Se pueden restaurar. La actualización no borra ofertas antiguas ni repone valores que los profesionales hayan editado.
 - Profesionales pueden crear una categoría al guardar su servicio; reutiliza nombres activos existentes y no permite reactivar una categoría deshabilitada por ADMIN. El selector tiene 45 iconos SVG sin descripción visible.
-- Clientes, profesionales y ADMIN pueden subir y quitar fotos desde Perfil. `usuarios.foto_perfil` conserva el nombre interno; los archivos se guardan en `storage/avatars/`, se recodifican y no se sobrescriben al actualizar.
+- Clientes, profesionales y ADMIN pueden subir y quitar fotos desde Perfil. El campo `foto_perfil` de su tabla conserva el nombre interno; los archivos se guardan en `storage/avatars/`, se recodifican y no se sobrescriben al actualizar. La URL identifica tipo e ID para evitar cruces.
 
 ## Próximos cambios sugeridos
 

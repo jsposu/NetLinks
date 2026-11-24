@@ -5,17 +5,18 @@ $fromTemplate = false;
 if (!$id && isset($_GET['plantilla'])) {
     foreach (require ROOT . '/app/professional-templates.php' as $template) {
         if ($template['clave'] !== $_GET['plantilla']) continue;
-        $categoryId = query("SELECT id FROM categorias WHERE nombre=? AND estado='ACTIVO'", [$template['categoria']])->fetchColumn();
+        $categoryId = query("SELECT id_categoria FROM categorias WHERE nombre=? AND estado='ACTIVO'", [$template['categoria']])->fetchColumn();
         $edit = [
             'titulo'=>$template['titulo'], 'descripcion'=>str_replace('Soy '.$template['nombre'].' '.$template['apellido'], 'Soy '.$u['nombre'].' '.$u['apellido'], $template['descripcion']),
-            'precio'=>$template['precio'], 'categoria_id'=>$categoryId ?: 0, 'estado'=>'ACTIVO', 'icono'=>$template['icono'],
+            'precio'=>$template['precio'], 'id_categoria'=>$categoryId ?: 0, 'estado'=>'ACTIVO', 'icono'=>$template['icono'],
         ];
         $fromTemplate = true;
     }
     if (!$fromTemplate) throw new DomainException('Plantilla no encontrada.');
 }
-$categories = query("SELECT * FROM categorias WHERE estado='ACTIVO' ORDER BY nombre")->fetchAll();
-$services = query('SELECT s.*, c.nombre AS categoria, u.nombre, u.apellido FROM servicios s JOIN categorias c ON c.id=s.categoria_id JOIN usuarios u ON u.id=s.profesional_id' . ($u['rol'] === 'ADMIN' ? '' : ' WHERE s.profesional_id=?') . ' ORDER BY s.id DESC', $u['rol'] === 'ADMIN' ? [] : [$u['id']])->fetchAll();
+$categories = query("SELECT *, id_categoria AS id FROM categorias WHERE estado='ACTIVO' ORDER BY nombre")->fetchAll();
+$professionals = $u['rol'] === 'ADMIN' ? query("SELECT id_usuario_profesional, nombre, apellido FROM usuario_profesional WHERE estado='ACTIVO' AND aprobacion='APROBADA' ORDER BY nombre")->fetchAll() : [];
+$services = query('SELECT s.*, s.id_servicio AS id, c.nombre AS categoria, u.nombre, u.apellido FROM servicios s JOIN categorias c ON c.id_categoria=s.id_categoria JOIN usuario_profesional u ON u.id_usuario_profesional=s.id_usuario_profesional' . ($u['rol'] === 'ADMIN' ? '' : ' WHERE s.id_usuario_profesional=?') . ' ORDER BY s.id_servicio DESC', $u['rol'] === 'ADMIN' ? [] : [$u['id']])->fetchAll();
 ?>
 <div class="page-heading"><div><span class="eyebrow">Mi trabajo</span><h1><?= $u['rol'] === 'ADMIN' ? 'Servicios de la comunidad.' : 'Lo que sabes hacer.' ?></h1><p class="muted">Cambia lo que ofreces, amplía tu descripción o publica otro servicio. Cada oferta tiene sus propios horarios.</p></div><?= icon('briefcase', 'heading-icon') ?></div>
 <div class="management-grid">
@@ -24,8 +25,9 @@ $services = query('SELECT s.*, c.nombre AS categoria, u.nombre, u.apellido FROM 
         <?php if ($fromTemplate): ?><p class="notice">Este es solo un borrador. Adapta el contenido y selecciona una categoría activa antes de publicarlo.</p><?php endif ?>
         <form method="post" class="stack">
             <?= csrf() ?><input type="hidden" name="action" value="servicio"><input type="hidden" name="id" value="<?= $id ?>">
+            <?php if ($u['rol'] === 'ADMIN'): ?><label>Profesional propietario<select name="id_usuario_profesional" required><option value="">Selecciona un profesional aprobado</option><?php foreach ($professionals as $p): ?><option value="<?= $p['id_usuario_profesional'] ?>" <?= (int)($edit['id_usuario_profesional'] ?? 0) === (int)$p['id_usuario_profesional'] ? 'selected' : '' ?>><?= e($p['nombre'].' '.$p['apellido']) ?></option><?php endforeach ?></select></label><?php endif ?>
             <label>¿Qué ofreces?<input name="titulo" maxlength="120" value="<?= e($edit['titulo'] ?? '') ?>" placeholder="Un título claro para tu servicio" required></label>
-            <label>Categoría<select id="service-category" name="categoria_id" required><option value="">Selecciona una categoría activa</option><?php foreach ($categories as $c): ?><option value="<?= $c['id'] ?>" <?= (int)($edit['categoria_id'] ?? 0) === (int)$c['id'] ? 'selected' : '' ?>><?= e($c['nombre']) ?></option><?php endforeach ?><option value="nueva">+ Crear una categoría nueva…</option></select></label>
+            <label>Categoría<select id="service-category" name="categoria_id" required><option value="">Selecciona una categoría activa</option><?php foreach ($categories as $c): ?><option value="<?= $c['id'] ?>" <?= (int)($edit['id_categoria'] ?? 0) === (int)$c['id'] ? 'selected' : '' ?>><?= e($c['nombre']) ?></option><?php endforeach ?><option value="nueva">+ Crear una categoría nueva…</option></select></label>
             <details id="new-category-fields" class="inline-category">
                 <summary>+ Agregar categoría</summary>
                 <label>Nombre de la nueva categoría<input name="nueva_categoria" maxlength="80" placeholder="Ej. Fotografía o mantenimiento"></label>

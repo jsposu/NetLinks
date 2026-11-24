@@ -10,6 +10,8 @@ Implementado:
 - Escape de contenido dinámico con `htmlspecialchars` (incluye reseñas y notas).
 - Token CSRF en todos los POST, incluido login y cierre de sesión.
 - Roles y propiedad en cada acción del servidor; no basta con ocultar botones.
+- Cuentas en tres tablas independientes: `usuario_admin`, `usuario_profesional` y `usuario_cliente`. La sesión y las acciones administrativas identifican tipo + ID; los avatares también. `vista_usuarios` solo une lecturas. Las FK de servicios/solicitudes apuntan a la tabla del tipo correcto, con el mismo nombre de columna que su PK.
+- Correo único entre tipos validado dentro de transacciones y bloqueo asesor `GET_LOCK` para altas, cambios de correo y cambios de tipo. La base solo impone UNIQUE en cada tabla; las inserciones manuales por SQL deben respetar la unicidad global.
 - Consultar usuario activo, aprobación, bloqueo y rol vigente en cada petición; desactivar, bloquear o retirar aprobación invalida su acceso en la siguiente petición.
 - Regeneración de ID al iniciar/cerrar sesión y cambiar contraseña; cookies HttpOnly, SameSite=Lax y Secure si se usa HTTPS.
 - Cupos bajo transacción InnoDB; bloqueo del horario; cancelación idempotente respecto al cupo; reseña única.
@@ -23,6 +25,7 @@ Implementado:
 - Registro profesional pendiente de aprobación administrativa. El cliente no puede elegir ni forzar su aprobación mediante POST. Los errores sobre aprobación o desactivación se muestran solo después de verificar correctamente su contraseña.
 - Límite persistente por cuenta: tres intentos fallidos de login provocan bloqueo de 15 minutos. Contador y fecha en MySQL bajo `SELECT … FOR UPDATE`, con transacción que confirma el incremento incluso ante credenciales incorrectas; no depende de cookies. Los intentos durante el bloqueo no renuevan el plazo. Al vencer, empieza una serie nueva; un login correcto reinicia el contador.
 - ADMIN puede aprobar/rechazar y bloquear/desbloquear desde Gestión de Usuarios, con CSRF y bitácora. No puede autobloquearse manualmente; el bloqueo por intentos también se aplica a administradores. Desbloquear no aprueba ni reactiva una cuenta.
+- La bitácora tiene tres FK opcionales, una por tipo, y una restricción que permite como máximo un actor por acción. Una cuenta sin servicios/solicitudes puede moverse de tipo dentro de una transacción que conserva su historial de bitácora.
 
 ## Antes de usar en producción
 

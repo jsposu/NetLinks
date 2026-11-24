@@ -34,6 +34,11 @@ foreach ([
 ensure(appearance_for(['tema_preferencias'=>'invalid'])['preset'] === 'vino', 'Preferencias dañadas usan el tema original');
 ensure(str_contains(icon('computer'), '<svg') && !str_contains(icon('<script>'), '<script>'), 'Iconos SVG seguros');
 ensure(LOGIN_MAX_ATTEMPTS === 3 && LOGIN_LOCK_MINUTES === 15, 'Política de bloqueo 3 intentos / 15 minutos');
+ensure(account_table('ADMIN') === 'usuario_admin' && account_pk('ADMIN') === 'id_usuario_admin', 'Tabla/llave de administrador');
+ensure(account_pk('PROFESIONAL') === 'id_usuario_profesional' && account_pk('CLIENTE') === 'id_usuario_cliente', 'Llaves independientes de profesional y cliente');
+$rejected = false;
+try { account_table('usuario_admin; DROP TABLE'); } catch (DomainException) { $rejected = true; }
+ensure($rejected, 'Tipo de cuenta no puede inyectar un nombre SQL');
 ensure(!login_locked(['bloqueado_hasta'=>null]), 'Cuenta sin bloqueo');
 ensure(!login_locked(['bloqueado_hasta'=>date('Y-m-d H:i:s',time()-60)]), 'Bloqueo vencido');
 ensure(login_locked(['bloqueado_hasta'=>date('Y-m-d H:i:s',time()+60)]), 'Bloqueo vigente');

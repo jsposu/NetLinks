@@ -7,9 +7,9 @@ try {
     $email = mb_strtolower(trim($input['correo'] ?? ''));
     $password = $input['password'] ?? ''; password_policy($password);
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Correo inválido.');
-    transaction(function () use ($email, $password) {
-        query("INSERT INTO usuarios (rol_id,nombre,apellido,correo,password_hash) VALUES ((SELECT id FROM roles WHERE nombre='ADMIN'), 'Administración', 'NetLinks', ?, ?)", [$email,password_hash($password,PASSWORD_DEFAULT)]);
-        audit('ADMIN_CLI', 'Administrador creado por consola', (int)db()->lastInsertId());
-    });
+    account_lock(fn() => transaction(function () use ($email, $password) {
+        $created = account_insert('ADMIN',['nombre'=>'Administración','apellido'=>'NetLinks','correo'=>$email,'password_hash'=>password_hash($password,PASSWORD_DEFAULT),'aprobacion'=>'APROBADA']);
+        audit('ADMIN_CLI', 'Administrador creado por consola', $created);
+    }));
     echo "Administrador creado, sin modificar cuentas existentes.\n";
 } catch (Throwable $ex) { fwrite(STDERR,"No se creó la cuenta: " . $ex->getMessage() . "\n"); exit(1); }

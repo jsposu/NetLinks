@@ -16,6 +16,11 @@
 | No aparecen las demos | El profesional pudo quitarlas de su vista. En Mis servicios puede usar **Mostrar ejemplos de nuevo**. |
 | Catálogo sin ofertas reales | Es normal en una instalación nueva: las tres demos no son servicios publicados. Publica una oferta con tu cuenta profesional aprobada y agrega horarios. |
 | No conserva el tema | Pulsa **Guardar apariencia**. Sin sesión requiere almacenamiento local habilitado; con sesión se guarda en la cuenta. |
+| Hay dos cuentas con ID 1 | Es válido: cada tabla es independiente. La identidad incluye tipo + ID; no compares ni edites cuentas solo por el número. |
+| Se ven tablas `respaldo_v1_*` | Son originales archivados por la migración. El sitio usa las nueve tablas activas y `vista_usuarios`, no ese respaldo. |
+| Migración rechaza un servicio de ADMIN | En v2 el propietario debe ser profesional. Reasigna el dueño en la base antigua y reintenta; no elimines el servicio ni sus solicitudes. |
+| Tabla temporal de migración no coincide | No se publicará una copia vieja. Conserva originales y temporales, revisa los registros y tu exportación. No hagas un borrado masivo para reintentar. |
+| Login antiguo deja de funcionar tras migrar | Vuelve a iniciar sesión: la sesión nueva debe contener tipo e ID. No se cambiaron tus contraseñas. |
 
 No utilices permisos globales `777` para todo el proyecto ni publiques `.env` para pedir ayuda. Los errores internos se consultan en el registro PHP/Apache, no exponiendo credenciales.
 

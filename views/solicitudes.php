@@ -1,8 +1,8 @@
 <?php
 $u = require_role();
-$where = $u['rol'] === 'CLIENTE' ? 'WHERE so.cliente_id=?' : ($u['rol'] === 'PROFESIONAL' ? 'WHERE s.profesional_id=?' : '');
+$where = $u['rol'] === 'CLIENTE' ? 'WHERE so.id_usuario_cliente=?' : ($u['rol'] === 'PROFESIONAL' ? 'WHERE s.id_usuario_profesional=?' : '');
 $params = $where ? [$u['id']] : [];
-$requests = query("SELECT so.*, s.titulo, s.id AS servicio_id, d.fecha, d.hora_inicio, d.hora_fin, c.nombre AS cliente, c.apellido AS cliente_apellido, p.nombre AS profesional, p.apellido AS profesional_apellido, r.calificacion, r.comentario FROM solicitudes so JOIN disponibilidad d ON d.id=so.disponibilidad_id JOIN servicios s ON s.id=d.servicio_id JOIN usuarios c ON c.id=so.cliente_id JOIN usuarios p ON p.id=s.profesional_id LEFT JOIN resenas r ON r.solicitud_id=so.id $where ORDER BY so.creada_en DESC, so.id DESC", $params)->fetchAll();
+$requests = query("SELECT so.*, so.id_solicitud AS id, s.titulo, s.id_servicio, d.fecha, d.hora_inicio, d.hora_fin, c.nombre AS cliente, c.apellido AS cliente_apellido, p.nombre AS profesional, p.apellido AS profesional_apellido, r.calificacion, r.comentario FROM solicitudes so JOIN disponibilidad d ON d.id_disponibilidad=so.id_disponibilidad JOIN servicios s ON s.id_servicio=d.id_servicio JOIN usuario_cliente c ON c.id_usuario_cliente=so.id_usuario_cliente JOIN usuario_profesional p ON p.id_usuario_profesional=s.id_usuario_profesional LEFT JOIN resenas r ON r.id_solicitud=so.id_solicitud $where ORDER BY so.creada_en DESC, so.id_solicitud DESC", $params)->fetchAll();
 ?>
 <div class="page-heading"><div><span class="eyebrow">CADA CONEXIÓN, UN PASO ADELANTE</span><h1><?= $u['rol'] === 'CLIENTE' ? 'Mis solicitudes.' : 'Gestionar solicitudes.' ?></h1><p class="muted">Pendiente → Aceptada → Completada. Una cancelación libera el cupo una sola vez.</p></div></div>
 <?php if (!$requests): ?><section class="panel empty"><h2>Aún no hay solicitudes</h2><p class="muted">Tus próximas conexiones aparecerán aquí.</p><a class="button" href="<?= e(url()) ?>">Explorar servicios ↗</a></section><?php endif ?>

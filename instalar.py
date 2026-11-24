@@ -179,7 +179,8 @@ def install(source: Path, root: Path, system: str, browser: bool = True):
     validate_site(source, target)
     say('\n1. XAMPP encontrado')
     print(f'   {root}\n   Destino: {target}')
-    print('   Se reutiliza tu base si existe. No se borra ni se crean respaldos.')
+    print('   Se conserva la base. Si usa el modelo antiguo, se migrará dejando tablas respaldo_v1_*.')
+    print('   No uses el sitio durante la migración. Realiza antes tu exportación SQL y respaldo de fotos.')
     if not confirm('¿Instalar o actualizar Netlinks?'):
         say('Cancelado. No se modificó nada.', '33')
         return
@@ -198,7 +199,7 @@ def install(source: Path, root: Path, system: str, browser: bool = True):
             state = prepare_database(php, source, root, values)
         except PermissionError:
             raise InstallError('Contraseña MySQL incorrecta. No se copiaron archivos.') from None
-    say('   Base creada.' if state == 'new' else '   Base existente conservada.', '32')
+    say('   Base creada.' if state == 'new' else ('   Modelo migrado; originales en respaldo_v1_*.' if state == 'migrated' else '   Base existente conservada.'), '32')
     say('\n3. Copiando el sitio')
     copy_site(source, target, values)
     finish_database(php, target)
@@ -236,7 +237,7 @@ def main() -> int:
     except (InstallError, OSError) as error:
         say('\nNo se pudo completar la instalación.', '1;31')
         print(str(error))
-        print('No se borraron bases ni se crearon respaldos. Si hubo un fallo al copiar, algunos archivos pueden haberse actualizado.')
+        print('No se borraron bases. Una migración puede haber creado tablas de trabajo o respaldo_v1_*. Si falló la copia, algunos archivos pueden haberse actualizado.')
         return 1
 
 

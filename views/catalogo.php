@@ -2,19 +2,19 @@
 $search = trim(is_string($_GET['q'] ?? null) ? mb_substr($_GET['q'], 0, 120) : '');
 $category = max(0, (int)($_GET['categoria'] ?? 0));
 $number = max(1, (int)($_GET['pagina'] ?? 1)); $size = 9;
-$categories = query("SELECT * FROM categorias WHERE estado='ACTIVO' ORDER BY nombre")->fetchAll();
+$categories = query("SELECT *, id_categoria AS id FROM categorias WHERE estado='ACTIVO' ORDER BY nombre")->fetchAll();
 $where = "s.estado='ACTIVO' AND u.estado='ACTIVO' AND u.aprobacion='APROBADA' AND c.estado='ACTIVO'"; $params = [];
 if ($search !== '') {
     $where .= ' AND (s.titulo LIKE ? OR s.descripcion LIKE ? OR CONCAT(u.nombre,\' \',u.apellido) LIKE ?)';
     $params = ["%$search%", "%$search%", "%$search%"];
 }
-if ($category) { $where .= ' AND s.categoria_id=?'; $params[] = $category; }
-$total = (int)query("SELECT COUNT(*) FROM servicios s JOIN usuarios u ON u.id=s.profesional_id JOIN categorias c ON c.id=s.categoria_id WHERE $where", $params)->fetchColumn();
+if ($category) { $where .= ' AND s.id_categoria=?'; $params[] = $category; }
+$total = (int)query("SELECT COUNT(*) FROM servicios s JOIN usuario_profesional u ON u.id_usuario_profesional=s.id_usuario_profesional JOIN categorias c ON c.id_categoria=s.id_categoria WHERE $where", $params)->fetchColumn();
 $last = max(1, (int)ceil($total/$size)); $number = min($last, $number); $offset = ($number-1)*$size;
-$services = query("SELECT s.*, c.nombre AS categoria, u.nombre, u.apellido, u.id AS usuario_id, u.foto_perfil,
- (SELECT AVG(r.calificacion) FROM resenas r JOIN solicitudes so ON so.id=r.solicitud_id JOIN disponibilidad d ON d.id=so.disponibilidad_id WHERE d.servicio_id=s.id) AS rating,
- (SELECT COUNT(*) FROM disponibilidad d WHERE d.servicio_id=s.id AND d.estado='ACTIVO' AND d.cupos_disponibles>0 AND TIMESTAMP(d.fecha,d.hora_inicio)>NOW()) AS horarios
- FROM servicios s JOIN usuarios u ON u.id=s.profesional_id JOIN categorias c ON c.id=s.categoria_id WHERE $where ORDER BY s.id LIMIT $size OFFSET $offset", $params)->fetchAll();
+$services = query("SELECT s.*, s.id_servicio AS id, c.nombre AS categoria, u.nombre, u.apellido, u.id_usuario_profesional AS usuario_id, u.foto_perfil, 'PROFESIONAL' AS rol,
+ (SELECT AVG(r.calificacion) FROM resenas r JOIN solicitudes so ON so.id_solicitud=r.id_solicitud JOIN disponibilidad d ON d.id_disponibilidad=so.id_disponibilidad WHERE d.id_servicio=s.id_servicio) AS rating,
+ (SELECT COUNT(*) FROM disponibilidad d WHERE d.id_servicio=s.id_servicio AND d.estado='ACTIVO' AND d.cupos_disponibles>0 AND TIMESTAMP(d.fecha,d.hora_inicio)>NOW()) AS horarios
+ FROM servicios s JOIN usuario_profesional u ON u.id_usuario_profesional=s.id_usuario_profesional JOIN categorias c ON c.id_categoria=s.id_categoria WHERE $where ORDER BY s.id_servicio LIMIT $size OFFSET $offset", $params)->fetchAll();
 ?>
 <section class="hero">
     <div><span class="eyebrow">Talento independiente, conexiones directas</span><h1>El talento correcto.<br><em>Sin complicaciones.</em></h1></div>
@@ -34,7 +34,7 @@ $services = query("SELECT s.*, c.nombre AS categoria, u.nombre, u.apellido, u.id
         <article class="service-card">
             <div class="service-art"><span class="service-icon"><?= icon($s['icono']) ?></span><span class="art-category"><?= e($s['categoria']) ?></span></div>
             <div class="service-body">
-                <div class="provider-line"><?= avatar_markup(['id'=>$s['usuario_id'],'nombre'=>$s['nombre'],'apellido'=>$s['apellido'],'foto_perfil'=>$s['foto_perfil']]) ?><span><?= e($s['nombre'] . ' ' . $s['apellido']) ?></span><span class="rating"><?= $s['rating'] ? '★ ' . number_format((float)$s['rating'], 1) : 'Sin reseñas' ?></span></div>
+                <div class="provider-line"><?= avatar_markup(['id'=>$s['usuario_id'],'rol'=>'PROFESIONAL','nombre'=>$s['nombre'],'apellido'=>$s['apellido'],'foto_perfil'=>$s['foto_perfil']]) ?><span><?= e($s['nombre'] . ' ' . $s['apellido']) ?></span><span class="rating"><?= $s['rating'] ? '★ ' . number_format((float)$s['rating'], 1) : 'Sin reseñas' ?></span></div>
                 <h3><a href="<?= e(url('detalle', ['id'=>$s['id']])) ?>"><?= e($s['titulo']) ?></a></h3>
                 <p><?= e(mb_strimwidth($s['descripcion'], 0, 142, '…')) ?></p>
                 <div class="service-bottom"><div><strong><?= money($s['precio']) ?></strong><small>por atención</small></div><a class="round-link" href="<?= e(url('detalle', ['id'=>$s['id']])) ?>" aria-label="Ver <?= e($s['titulo']) ?>"><?= icon('arrow') ?></a></div>
