@@ -1,9 +1,10 @@
 'use strict';
 (() => {
   const root = document.documentElement;
-  const fields = ['acento', 'fondo', 'superficie', 'texto', 'destacado'];
+  const fields = ['acento', 'fondo', 'superficie', 'texto', 'destacado', 'borde'];
   const storageKey = 'netlinks.apariencia.invitado.v1';
-  const legacyPresets = { claro: 'vino', noche: 'vino-oscuro', lavanda: 'bosque' };
+  const legacyPresets = JSON.parse(root.dataset.legacyThemes || '{}');
+  const defaultTheme = root.dataset.defaultTheme || 'midnight-blue';
   let presets;
   let current;
   const authenticated = Number(root.dataset.user) > 0;
@@ -28,31 +29,36 @@
     const values = [luminance(a), luminance(b)].sort((x, y) => y - x);
     return (values[0] + 0.05) / (values[1] + 0.05);
   }
+  function normalize(value) {
+    if (!value || typeof value.preset !== 'string') return null;
+    const preset = legacyPresets[value.preset] || value.preset;
+    if (Object.hasOwn(presets, preset)) return { preset, colores: { ...presets[preset].colores } };
+    if (preset !== 'personalizado' || !fields.filter(key => key !== 'borde').every(key => /^#[0-9a-f]{6}$/i.test(value.colores?.[key]))) return null;
+    const colores = { ...value.colores };
+    if (!Object.hasOwn(colores, 'borde')) colores.borde = mix(colores.texto, colores.superficie, 0.17);
+    const candidate = { preset, colores };
+    return valid(candidate) ? candidate : null;
+  }
   function apply(appearance) {
     const c = appearance.colores;
     const variables = {
-      wine: c.texto, primary: c.acento, gold: c.destacado, cream: c.fondo, white: c.superficie,
-      muted: mix(c.texto, c.superficie, 0.72), line: mix(c.texto, c.superficie, 0.17),
-      soft: mix(c.acento, c.superficie, 0.08), 'on-primary': contrast(c.acento, '#FFFFFF') >= contrast(c.acento, '#151515') ? '#FFFFFF' : '#151515',
+      'texto-principal': c.texto, acento: c.acento, destacado: c.destacado, fondo: c.fondo, superficie: c.superficie, borde: c.borde,
+      'texto-acento': contrast(c.acento, '#FFFFFF') >= contrast(c.acento, '#0B1220') ? '#FFFFFF' : '#0B1220',
     };
     Object.entries(variables).forEach(([name, value]) => root.style.setProperty('--' + name, value));
-    root.style.colorScheme = luminance(c.fondo) < 0.2 ? 'dark' : 'light';
+    root.dataset.mode = luminance(c.fondo) < 0.2 ? 'dark' : 'light';
     root.dataset.theme = appearance.preset;
   }
   try {
     presets = JSON.parse(root.dataset.presets);
-    current = JSON.parse(root.dataset.appearance);
+    current = normalize(JSON.parse(root.dataset.appearance));
     if (!authenticated) {
       try {
-        let stored = JSON.parse(localStorage.getItem(storageKey));
-        if (stored && typeof stored.preset === 'string' && Object.hasOwn(legacyPresets, stored.preset)) {
-          const preset = legacyPresets[stored.preset];
-          stored = { preset, colores: presets[preset].colores };
-        }
-        if (valid(stored)) current = stored;
+        const stored = normalize(JSON.parse(localStorage.getItem(storageKey)));
+        if (stored) current = stored;
       } catch { /* El tema sigue funcionando si el navegador bloquea el almacenamiento. */ }
     }
-    if (!valid(current)) current = { preset: 'vino-oscuro', colores: presets['vino-oscuro'].colores };
+    if (!valid(current)) current = { preset: defaultTheme, colores: presets[defaultTheme].colores };
     apply(current);
   } catch { return; }
 
@@ -86,7 +92,7 @@
       preview();
     }));
     document.querySelector('#reset-appearance').addEventListener('click', () => {
-      current = { preset: 'vino-oscuro', colores: { ...presets['vino-oscuro'].colores } };
+      current = { preset: defaultTheme, colores: { ...presets[defaultTheme].colores } };
       preview();
     });
     form.addEventListener('submit', event => {

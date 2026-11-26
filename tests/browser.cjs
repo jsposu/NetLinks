@@ -58,6 +58,13 @@ const path = require('node:path');
       await page.locator('[name="correo"]').fill('profesional@netlinks.pa');
       await page.locator('[name="password"]').fill(process.env.TEST_PRO_PASSWORD);
       await page.getByRole('button', { name: /^Ingresar/ }).click();
+      await page.goto(base + '/index.php?page=ajustes');
+      await page.locator('[name="preset"][value="cloud-blue"]').check();
+      await page.getByRole('button', { name: 'Guardar apariencia', exact: true }).click();
+      await page.reload();
+      assert.equal(await page.locator('html').getAttribute('data-theme'), 'cloud-blue', 'Tema de cuenta persistente');
+      await page.locator('[name="preset"][value="midnight-blue"]').check();
+      await page.getByRole('button', { name: 'Guardar apariencia', exact: true }).click();
       await page.goto(base + '/index.php?page=servicios');
       assert.equal(await page.locator('.demo-card').count(), 3);
       await page.locator('[name="titulo"]').fill('Banner y vista previa de prueba');
@@ -125,7 +132,7 @@ const path = require('node:path');
     assert.equal(await page.locator('h1').evaluate(element => getComputedStyle(element).fontFamily), await page.locator('body').evaluate(element => getComputedStyle(element).fontFamily), 'Títulos y textos usan la misma tipografía de sistema');
     assert.match(await page.locator('body').evaluate(element => getComputedStyle(element).fontFamily), /apple-system/);
     assert.equal(await page.locator('.demo-card').count(), 0, 'Sin ejemplos en catálogo');
-    assert.equal(await page.locator('html').getAttribute('data-theme'), 'vino-oscuro', 'Tema oscuro inicial');
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'midnight-blue', 'Tema oscuro inicial');
     await page.locator('#motion-preference').selectOption('off');
     await page.reload();
     assert.equal(await page.locator('html').getAttribute('data-motion'), 'off', 'Movimiento guardado tras recargar');
@@ -146,12 +153,52 @@ const path = require('node:path');
     await page.screenshot({ path: path.join(screenshots, 'catalogo-escritorio.png'), fullPage: true });
     await page.screenshot({ path: path.join(screenshots, 'portada-escritorio.png') });
     await page.getByRole('link', { name: 'Ajustes de apariencia', exact: true }).click();
-    for (const preset of ['vino','bosque','oceano','vino-oscuro','bosque-oscuro','oceano-oscuro']) {
+    await page.evaluate(() => localStorage.setItem('netlinks.apariencia.invitado.v1', JSON.stringify({ preset: 'oceano-oscuro' })));
+    await page.reload();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'midnight-blue', 'Migración de preferencia antigua del visitante');
+    const palettes = {
+      'midnight-blue': ['#0B1220','#162033','#F1F5F9','#60A5FA','#334155'],
+      'graphite-teal': ['#111827','#1F2937','#F9FAFB','#2DD4BF','#374151'],
+      'deep-violet': ['#14111F','#211B30','#F5F3FF','#A78BFA','#3B334D'],
+      'cloud-blue': ['#F6F9FC','#FFFFFF','#172033','#2563EB','#DCE4EE'],
+      'warm-stone': ['#FAF9F6','#FFFFFF','#292524','#0F766E','#E7E5E4'],
+      'soft-lavender': ['#F8F7FC','#FFFFFF','#27213A','#6D4CC2','#E5E0EF'],
+    };
+    assert.deepEqual(await page.locator('.theme-grid [name="preset"]').evaluateAll(inputs => inputs.map(el => el.value)), Object.keys(palettes), 'Oscuros primero, en el orden solicitado');
+    for (const preset of Object.keys(palettes)) {
       await page.locator(`[name="preset"][value="${preset}"]`).check();
       assert.equal(await page.locator('html').getAttribute('data-theme'), preset);
+      assert.deepEqual(await page.evaluate(() => ['--fondo','--superficie','--texto-principal','--acento','--borde'].map(key => getComputedStyle(document.documentElement).getPropertyValue(key).trim().toUpperCase())), palettes[preset], 'Colores exactos: ' + preset);
+      const ratios = await page.evaluate(() => {
+        const root = getComputedStyle(document.documentElement);
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const luminance = color => {
+          ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1);
+          const rgb = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => {
+            v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+          });
+          return rgb[0]*.2126 + rgb[1]*.7152 + rgb[2]*.0722;
+        };
+        const c = key => root.getPropertyValue('--' + key).trim();
+        const ratio = (a, b) => { const l = [luminance(c(a)), luminance(c(b))].sort((a,b) => b-a); return (l[0]+.05)/(l[1]+.05); };
+        return {
+          texto: ratio('texto-principal', 'fondo'), secundario: ratio('texto-secundario','superficie'),
+          boton: ratio('texto-acento','acento'), hover: ratio('texto-acento','acento-hover'),
+          disabled: ratio('texto-secundario','fondo-disabled'), foco: ratio('foco','superficie'),
+          control: ratio('borde-control','superficie'), exito: ratio('exito','superficie'),
+          advertencia: ratio('advertencia','superficie'), error: ratio('error','superficie'),
+        };
+      });
+      for (const [name, ratio] of Object.entries(ratios)) assert.ok(ratio >= (['foco','control'].includes(name) ? 3 : 4.5), `${preset}: contraste ${name} (${ratio.toFixed(2)})`);
+      await page.screenshot({ path: path.join(screenshots, 'tema-' + preset + '.png'), fullPage: true });
     }
-    await page.locator('[name="preset"][value="vino-oscuro"]').check();
-    assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(27, 17, 24)');
+    await page.getByRole('button', { name: 'Guardar apariencia', exact: true }).click();
+    await page.reload();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'soft-lavender', 'Paleta predefinida del visitante conservada al recargar');
+    await page.locator('[name="preset"][value="midnight-blue"]').check();
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(11, 18, 32)');
     await page.screenshot({ path: path.join(screenshots, 'ajustes-oscuro.png'), fullPage: true });
     await page.locator('[data-color="acento"]').evaluate(input => {
       input.value = '#72c6ac';
@@ -169,7 +216,7 @@ const path = require('node:path');
     await page.getByRole('button', { name: 'Restablecer tema original' }).click();
     await page.getByRole('button', { name: 'Guardar apariencia', exact: true }).click();
     await page.goto(base);
-    assert.equal(await page.locator('html').getAttribute('data-theme'), 'vino-oscuro');
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'midnight-blue');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Catálogo sin desbordamiento móvil: ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('body *')].filter(el => el.getBoundingClientRect().right > innerWidth + 1).map(el => el.className).slice(0, 15))));
     await page.getByRole('button', { name: 'Abrir menú' }).click();
     assert.equal(await page.getByRole('button', { name: 'Abrir menú' }).getAttribute('aria-expanded'), 'true');
@@ -187,6 +234,7 @@ const path = require('node:path');
     const noJS = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 375, height: 900 } });
     const fallback = await noJS.newPage();
     await fallback.goto(base);
+    assert.equal(await fallback.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(11, 18, 32)', 'Midnight Blue también sin JS');
     assert.equal(await fallback.locator('.demo-card').count(), 0, 'Tampoco hay demos públicas sin JS');
     assert.equal(await fallback.locator('.reveal-pending').count(), 0, 'Sin JS no se oculta contenido');
     await noJS.close();

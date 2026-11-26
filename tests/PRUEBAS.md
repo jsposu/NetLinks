@@ -38,7 +38,7 @@ Ejecuta en una instalación local de prueba. No hagas pruebas de seguridad en se
 | Reportes | Entra como ADMIN después de crear/cancelar/reservar | Conteos coherentes; acciones en bitácora sin contraseñas |
 | Reinstalación | Cambia contraseña y un título; ejecuta instalador otra vez | Datos, hash y configuración conservados; código actualizado |
 | Móvil / teclado | Ancho 375px, 768px y escritorio; tabulador y menú | Sin pérdida de acciones, etiquetas visibles y foco identificable |
-| Temas | Abre Ajustes y selecciona Vino, Bosque y Océano en sus versiones clara y oscura | Exactamente tres claros y tres oscuros, con vista previa inmediata de fondo, tarjetas, texto, iconos y botones |
+| Temas | Selecciona Midnight Blue, Graphite Teal, Deep Violet, Cloud Blue, Warm Stone y Soft Lavender | Tres oscuros primero, valores exactos y contraste de textos/estados/foco; Midnight Blue predeterminado |
 | Colores | Cambia un selector de color, guarda y recarga; prueba Restablecer | Tema personalizado persistente y regreso al tema original al guardar; aviso de contraste bajo cuando corresponda |
 | Tema por cuenta | Guarda tema en una cuenta, ingresa con otra y vuelve a la primera en otra sesión | Cada cuenta conserva únicamente sus propias preferencias |
 | Tema invitado | Sin sesión guarda un tema, recarga y navega al catálogo | Guardado en navegador sin modificar preferencias de cuentas |

@@ -1,12 +1,12 @@
 # Diseño y movimiento
 
-La interfaz conserva la identidad vino de NetLinks y sus seis temas. El rediseño
+La interfaz conserva la identidad de NetLinks y ofrece seis paletas. El rediseño
 usa tipografía de sistema, superficies diferenciadas y una ilustración compuesta con los
 SVG locales de `app/icons.php`. No añade fuentes, fotografías, librerías ni
 peticiones externas. El área de la ilustración tiene dimensiones reservadas para
 evitar saltos de contenido.
 
-El tema inicial es Vino oscuro; se respetan preferencias previamente guardadas.
+El tema inicial es Midnight Blue; se adaptan las preferencias anteriores.
 La ilustración del inicio deja espacio para mostrar completas sus órbitas,
 sin recortar el círculo en móvil. Los ejemplos no están en la portada: solo
 aparecen al final del formulario de nueva oferta del profesional.
@@ -36,7 +36,9 @@ estilos base:
 Los colores se derivan de las variables existentes para conservar los temas
 claros/oscuros y las paletas personalizadas. Puedes sustituirlos por colores hex,
 pero comprueba contraste y diferenciación de superficies en todos los temas.
-Los colores base siguen en `styles.css`, `app/appearance.php` y `themes.js`.
+Las paletas están en `app/appearance.php`, las variables semánticas y estados en
+`public/assets/css/themes.css`, y `public/themes.php` genera el CSS de las seis
+opciones. Consulta [Apariencia](APARIENCIA.md) para guardar y probar los temas.
 
 ## Preferencia del visitante
 

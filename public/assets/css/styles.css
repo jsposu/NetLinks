@@ -1,17 +1,17 @@
 /* NetLinks · Base minimalista. themes.js reemplaza únicamente estas variables. */
 :root {
-  --wine: #faedf2;
-  --primary: #f294b4;
-  --gold: #d9b26f;
-  --cream: #1b1118;
-  --white: #291c25;
-  --muted: #b6a6af;
-  --line: #49323f;
-  --soft: #392630;
-  --on-primary: #151515;
+  --wine: var(--texto-principal, #F1F5F9);
+  --primary: var(--acento, #60A5FA);
+  --gold: var(--destacado, #FCD34D);
+  --cream: var(--fondo, #0B1220);
+  --white: var(--superficie, #162033);
+  --muted: var(--texto-secundario, #B4BAC1);
+  --line: var(--borde, #334155);
+  --soft: var(--hover, #1D2D47);
+  --on-primary: var(--texto-acento, #0B1220);
   --radius: 14px;
-  --success: #2e9e5b;
-  --error: #d64545;
+  --success: var(--exito, #6EE7B7);
+  --error: #FCA5A5;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
 }
 
@@ -270,24 +270,6 @@ td .badge { display: table; }
 .theme-option small { display: block; color: var(--muted); font-size: .73rem; font-weight: 400; }
 .theme-sample { display: flex; height: 38px; width: calc(100% - 20px); margin-top: 8px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .theme-sample span { flex: 1; }
-.theme-vino span:nth-child(1) { background: #faf4f2; }
-.theme-vino span:nth-child(2) { background: #8e2243; }
-.theme-vino span:nth-child(3) { background: #d9b26f; }
-.theme-vino-oscuro span:nth-child(1) { background: #1b1118; }
-.theme-vino-oscuro span:nth-child(2) { background: #f294b4; }
-.theme-vino-oscuro span:nth-child(3) { background: #d9b26f; }
-.theme-bosque span:nth-child(1) { background: #f1f5f0; }
-.theme-bosque span:nth-child(2) { background: #28644e; }
-.theme-bosque span:nth-child(3) { background: #937240; }
-.theme-oceano span:nth-child(1) { background: #f0f5fa; }
-.theme-oceano span:nth-child(2) { background: #2461a0; }
-.theme-oceano span:nth-child(3) { background: #906d26; }
-.theme-bosque-oscuro span:nth-child(1) { background: #101c17; }
-.theme-bosque-oscuro span:nth-child(2) { background: #84d3aa; }
-.theme-bosque-oscuro span:nth-child(3) { background: #d9bd87; }
-.theme-oceano-oscuro span:nth-child(1) { background: #101a28; }
-.theme-oceano-oscuro span:nth-child(2) { background: #8cbfff; }
-.theme-oceano-oscuro span:nth-child(3) { background: #e5c18a; }
 .custom-option { margin-top: 22px; }
 .custom-option .icon { height: 46px; width: 46px; color: var(--primary); }
 .color-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

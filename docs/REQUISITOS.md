@@ -37,7 +37,7 @@ Fuente: `NetLinks-Entregable1.pptx`, 8 diapositivas. Tema: portal de servicios p
 
 - Se mantiene la paleta del PPT como tema original, con un rediseño minimalista e iconos SVG más grandes.
 - Ajustes ofrece seis temas, colores personalizados, vista previa, comprobación informativa de contraste y restablecimiento. La apariencia se guarda en la tabla del tipo de cuenta; la del invitado, en su navegador.
-- Los seis temas se organizan en Vino, Bosque y Océano, cada uno con versión clara y oscura. Se conservan las preferencias personalizadas y se interpretan los identificadores de temas antiguos.
+- Las seis paletas son Midnight Blue (predeterminada), Graphite Teal y Deep Violet —oscuras y primero—, seguidas de Cloud Blue, Warm Stone y Soft Lavender. Usan tokens semánticos, conservan colores personalizados y traducen identificadores anteriores.
 - Tres demos visuales: Henry Ramirez (computadoras), Paul Zerpa (traducción español–inglés), Omar Herrera (consultoría de redes sociales para veterinarias). No crean cuentas ni servicios, no tienen horarios ni reservas. Un profesional puede cargar una demo como borrador propio y decidir si la publica.
 - Cada cuenta administra únicamente sus ofertas, puede ampliar descripciones, cambiar iconos, precios y horarios o agregar nuevos servicios. ADMIN mantiene supervisión global.
 - Quitar todos los ejemplos solo cambia la preferencia personal del profesional, sin afectar a otras cuentas. Se pueden restaurar. La actualización no borra ofertas antiguas ni repone valores que los profesionales hayan editado.

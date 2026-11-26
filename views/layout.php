@@ -7,15 +7,18 @@ if ($me) {
     if ($me['rol'] === 'ADMIN') $nav += ['usuarios'=>'Gestión de Usuarios','categorias'=>'Categorías','reportes'=>'Reportes'];
     if (!empty($me['password_temporal'])) $nav = ['perfil'=>'Cambiar contraseña temporal'];
 }
+$initialAppearance = appearance_for($me);
 ?>
 <!doctype html>
-<html lang="es" data-user="<?= (int)($me['id'] ?? 0) ?>" data-appearance="<?= e(json_encode(appearance_for($me))) ?>" data-presets="<?= e(json_encode(theme_presets())) ?>">
+<html lang="es" data-theme="<?= e($initialAppearance['preset']) ?>" data-mode="<?= e(theme_mode($initialAppearance)) ?>" data-default-theme="<?= e(DEFAULT_THEME) ?>" data-legacy-themes="<?= e(json_encode(LEGACY_THEMES)) ?>" data-user="<?= (int)($me['id'] ?? 0) ?>" data-appearance="<?= e(json_encode($initialAppearance)) ?>" data-presets="<?= e(json_encode(theme_presets())) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="NetLinks: conecta con profesionales, encuentra tu servicio y solicita una atención en un horario disponible.">
     <title><?= e($title) ?> · NetLinks</title>
     <link rel="stylesheet" href="assets/css/styles.css">
+    <link rel="stylesheet" href="themes.php">
+    <link rel="stylesheet" href="assets/css/themes.css">
     <link rel="stylesheet" href="assets/css/design.css">
     <link rel="stylesheet" href="assets/css/images.css">
     <script src="assets/js/themes.js"></script>

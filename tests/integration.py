@@ -123,10 +123,10 @@ def main():
             ensure('demo-card' not in pro.request('servicios')[1] and 'demo-card' not in guest.request()[1],'Ejemplos ocultos por preferencia y nunca públicos')
             pro.post('perfil','demos',mostrar='1')
             ensure('demo-card' in pro.request('servicios')[1] and 'demo-card' not in customer.request()[1] and 'demo-card' not in admin.request('servicios')[1],'Ejemplos solo al crear servicio como profesional')
-            customer.post('ajustes','apariencia',preset='vino-oscuro')
+            customer.post('ajustes','apariencia',preset='graphite-teal')
             ensure(account('usuario_admin','tema_preferencias IS NULL','admin@netlinks.pa')=='1','Preferencias no se cruzan entre IDs repetidos')
             customer.post('ajustes','apariencia',preset='personalizado',**{'colores[texto]':'url(ataque)'})
-            ensure('vino-oscuro' in account('usuario_cliente','tema_preferencias','cliente@netlinks.pa'),'Colores inválidos no se guardan')
+            ensure('graphite-teal' in account('usuario_cliente','tema_preferencias','cliente@netlinks.pa'),'Colores inválidos no se guardan')
             for key in ['henry-computadoras','paul-traduccion','omar-veterinarias']:
                 ensure('Soy Andres Sinclair' in pro.request('servicios',extra='&plantilla='+key)[1],'Borrador de plantilla '+key)
             ensure(sql('SELECT COUNT(*) FROM servicios')=='0','Borradores no crean ofertas')

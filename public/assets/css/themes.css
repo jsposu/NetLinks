@@ -1,0 +1,69 @@
+/* Tokens semánticos. Las seis paletas exactas provienen de themes.php.
+   :root es también el fallback Midnight Blue si no se carga el CSS dinámico. */
+:root {
+  --fondo: #0B1220;
+  --superficie: #162033;
+  --texto-principal: #F1F5F9;
+  --acento: #60A5FA;
+  --borde: #334155;
+  --destacado: #FCD34D;
+  --texto-secundario: color-mix(in srgb, var(--texto-principal) 72%, var(--superficie));
+  --texto-acento: #0B1220;
+  --hover: color-mix(in srgb, var(--acento) 10%, var(--superficie));
+  --acento-hover: color-mix(in srgb, var(--acento) 88%, var(--texto-principal));
+  --foco: var(--acento);
+  --borde-control: color-mix(in srgb, var(--texto-principal) 55%, var(--superficie));
+  --exito: #6EE7B7;
+  --advertencia: #FCD34D;
+  --error: #FCA5A5;
+  --fondo-exito: color-mix(in srgb, var(--exito) 10%, var(--superficie));
+  --fondo-advertencia: color-mix(in srgb, var(--advertencia) 10%, var(--superficie));
+  --fondo-error: color-mix(in srgb, var(--error) 10%, var(--superficie));
+  --fondo-disabled: color-mix(in srgb, var(--texto-principal) 7%, var(--superficie));
+  --modal-backdrop: #000a;
+  --editor-bg: var(--fondo);
+  --grafico-1: var(--acento);
+  --grafico-2: var(--exito);
+  --grafico-3: var(--advertencia);
+  --grafico-4: var(--error);
+  /* Alias de compatibilidad: no cambian HTML ni lógica del producto. */
+  --wine: var(--texto-principal);
+  --cream: var(--fondo);
+  --white: var(--superficie);
+  --primary: var(--acento);
+  --on-primary: var(--texto-acento);
+  --muted: var(--texto-secundario);
+  --line: var(--borde);
+  --soft: var(--hover);
+  --gold: var(--destacado);
+  --success: var(--exito);
+  color-scheme: dark;
+}
+:root[data-mode="light"] {
+  --texto-acento: #FFFFFF;
+  --exito: #166534;
+  --advertencia: #854D0E;
+  --error: #B91C1C;
+  color-scheme: light;
+}
+button:hover, .button:hover { background: var(--acento-hover); filter: none; }
+.secondary:hover, .icon-button:hover, .text-button:hover { background: var(--hover); }
+.text-button:hover { color: var(--acento); }
+button:disabled, input:disabled, select:disabled, textarea:disabled, .button[aria-disabled="true"] {
+  opacity: 1; color: var(--texto-secundario); background: var(--fondo-disabled); border-color: var(--borde); cursor: not-allowed;
+}
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 4px; }
+input, select, textarea { border-color: var(--borde-control); accent-color: var(--acento); }
+input:focus, select:focus, textarea:focus { border-color: var(--foco); }
+input::placeholder, textarea::placeholder { color: var(--texto-secundario); opacity: 1; }
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--error); }
+tbody tr:hover { background: var(--hover); }
+th { color: var(--texto-secundario); }
+.notice.success { background: var(--fondo-exito); }
+.notice.error { background: var(--fondo-error); }
+.notice.warning { background: var(--fondo-advertencia); border-left: 4px solid var(--advertencia); }
+.badge.pendiente { border-left-color: var(--advertencia); }
+.theme-option:has(:focus-visible) { outline: 3px solid var(--foco); outline-offset: 4px; }
+.theme-sample span:nth-child(1) { background: var(--fondo); }
+.theme-sample span:nth-child(2) { background: var(--superficie); }
+.theme-sample span:nth-child(3) { background: var(--acento); }

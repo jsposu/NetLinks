@@ -7,8 +7,8 @@
     <?= csrf() ?><input type="hidden" name="action" value="apariencia">
     <div>
         <section class="panel">
-            <div class="section-heading"><h2>Elige un ambiente</h2><span class="muted">3 claros · 3 oscuros</span></div>
-            <?php foreach (['claro'=>'Temas claros','oscuro'=>'Temas oscuros'] as $mode=>$modeLabel): ?>
+            <div class="section-heading"><h2>Elige un ambiente</h2><span class="muted">3 oscuros · 3 claros</span></div>
+            <?php foreach (['oscuro'=>'Temas oscuros','claro'=>'Temas claros'] as $mode=>$modeLabel): ?>
             <h3 class="theme-group-title"><?= $modeLabel ?></h3>
             <div class="theme-grid">
             <?php foreach ($presets as $key=>$preset): if ($preset['modo'] !== $mode) continue; ?>
@@ -25,7 +25,7 @@
         <section class="panel">
             <h2>Ajusta los colores</h2><p class="muted">Cambiar un color activa el tema personalizado. Procura mantener un buen contraste entre texto y fondos.</p>
             <div class="color-grid">
-            <?php foreach (['acento'=>'Botones y enlaces','fondo'=>'Fondo de la página','superficie'=>'Tarjetas y formularios','texto'=>'Texto principal','destacado'=>'Detalles y destacados'] as $key=>$label): ?>
+            <?php foreach (['acento'=>'Botones y enlaces','fondo'=>'Fondo de la página','superficie'=>'Tarjetas y formularios','texto'=>'Texto principal','borde'=>'Bordes','destacado'=>'Detalles y destacados'] as $key=>$label): ?>
                 <label class="color-control"><span><?= e($label) ?></span><input type="color" name="colores[<?= $key ?>]" data-color="<?= $key ?>" value="<?= e($appearance['colores'][$key]) ?>"><output data-color-value="<?= $key ?>"><?= e($appearance['colores'][$key]) ?></output></label>
             <?php endforeach ?>
             </div>

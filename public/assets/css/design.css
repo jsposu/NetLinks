@@ -1,6 +1,6 @@
 /* Colores derivados de los temas (o valores hex). Duración e intensidad aquí. */
 :root {
-  --page-bg: color-mix(in srgb, var(--cream) 92%, var(--primary));
+  --page-bg: var(--fondo);
   --header-bg: var(--white);
   --footer-bg: var(--white);
   --card-bg: var(--white);
