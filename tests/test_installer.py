@@ -63,8 +63,11 @@ class InstallerTests(unittest.TestCase):
             installer.copy_site(ROOT, target, values)
             photo = target / 'storage/avatars' / ('a' * 48 + '.jpg')
             photo.write_bytes(b'uploaded user photo')
+            banner = target / 'storage/service-banners' / ('b' * 48 + '.jpg')
+            banner.write_bytes(b'uploaded service banner')
             installer.copy_site(ROOT, target, values)
             self.assertEqual(photo.read_bytes(), b'uploaded user photo')
+            self.assertEqual(banner.read_bytes(), b'uploaded service banner')
             self.assertIn('Require all denied', (target / 'storage/.htaccess').read_text())
 
 

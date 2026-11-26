@@ -1,14 +1,14 @@
 /* NetLinks · Base minimalista. themes.js reemplaza únicamente estas variables. */
 :root {
-  --wine: #4a0e22;
-  --primary: #8e2243;
+  --wine: #faedf2;
+  --primary: #f294b4;
   --gold: #d9b26f;
-  --cream: #faf4f2;
-  --white: #ffffff;
-  --muted: #6e5a60;
-  --line: #e7dcdf;
-  --soft: #f7edf0;
-  --on-primary: #ffffff;
+  --cream: #1b1118;
+  --white: #291c25;
+  --muted: #b6a6af;
+  --line: #49323f;
+  --soft: #392630;
+  --on-primary: #151515;
   --radius: 14px;
   --success: #2e9e5b;
   --error: #d64545;

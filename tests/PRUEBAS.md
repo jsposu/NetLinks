@@ -50,8 +50,13 @@ Ejecuta en una instalación local de prueba. No hagas pruebas de seguridad en se
 | Crear categoría | Profesional elige nueva categoría en su servicio, completa nombre y guarda; repite un nombre activo | Categoría y servicio guardados juntos, sin duplicados; no habilita edición global de categorías |
 | Categoría desactivada | Intenta crear desde servicio un nombre de categoría desactivada | Rechazo sin reactivarla ni guardar el servicio |
 | Iconos ampliados | Selecciona distintos iconos del catálogo y guarda | 45 opciones sin descripción visible, con etiquetas accesibles; identificadores arbitrarios rechazados |
-| Foto de perfil | Cliente/profesional sube PNG/JPG/WebP, reemplaza y elimina | JPEG interno 512 × 512, visible en perfil/cabecera/servicios; cambio propio únicamente y retorno a iniciales al eliminar |
-| Foto inválida | PHP disfrazado de JPG, SVG, archivo mayor de 2 MB, dimensiones excesivas o POST sin CSRF | Rechazo sin cambiar la foto anterior ni dejar archivos de esas cargas |
+| Foto de perfil | Cliente/profesional recorta PNG/JPG/WebP, reemplaza y elimina | JPEG interno 500 × 500, visible en perfil/cabecera/servicios; cambio propio únicamente y retorno a iniciales al eliminar |
+| Foto inválida | PHP disfrazado de JPG, SVG, archivo que excede límites, dimensiones excesivas o POST sin CSRF | Rechazo sin cambiar la foto anterior ni dejar archivos de esas cargas |
+| Banner | Profesional sube y recorta imagen horizontal/vertical, reemplaza o elimina | JPG 1500 × 800, visible en catálogo/detalle; archivo anterior eliminado solo al confirmar |
+| Editor | Amplía, arrastra, usa rangos con teclado y cancela | Recorte ajustable, foco retenido en diálogo y selección previa conservada al cancelar |
+| Vista previa | Cambia título, descripción, categoría, precio, icono, estado y banner | Tarjeta actualizada sin publicar; textos escapados, sin inyectar HTML |
+| Ejemplos privados | Visita catálogo, crea oferta como profesional, edita, entra como ADMIN/cliente | Ejemplos únicamente abajo del formulario nuevo del profesional |
+| Tema inicial | Abre navegador nuevo y otro con preferencia clara guardada | Oscuro para visitante nuevo; elección previa clara conservada |
 | Fotos al actualizar | Vuelve a ejecutar instalación con foto existente | Registro y archivo conservados; no se copian fotos de la carpeta de trabajo |
 | Cuentas separadas | Revisa tablas y repite ID 1 en ADMIN, PROFESIONAL y CLIENTE | Solo existen tres tablas activas de cuentas; las sesiones y operaciones no mezclan tipos |
 | Nombres de FK | Consulta information_schema.key_column_usage | Cada FK activa tiene el mismo nombre que la PK referenciada |

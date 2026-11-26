@@ -137,8 +137,10 @@ def copy_site(source: Path, target: Path, values: dict[str, str]):
     target.mkdir(exist_ok=True)
     storage = target / 'storage'
     avatars = storage / 'avatars'
+    banners = storage / 'service-banners'
     storage.mkdir(exist_ok=True)
     avatars.mkdir(exist_ok=True)
+    banners.mkdir(exist_ok=True)
     # Nunca copiar ni sobrescribir fotos desde la carpeta de trabajo.
     # En Unix, una instalación elevada permite escribir al grupo configurado en Apache.
     if os.name != 'nt' and os.geteuid() == 0:
@@ -150,7 +152,7 @@ def copy_site(source: Path, target: Path, values: dict[str, str]):
                 group = match.group(1).strip("\"'")
                 try:
                     gid = int(group[1:]) if group.startswith('#') else grp.getgrnam(group).gr_gid
-                    for directory in (storage, avatars):
+                    for directory in (storage, avatars, banners):
                         os.chown(directory, -1, gid)
                         directory.chmod(0o2775)
                 except (KeyError, ValueError, OSError):

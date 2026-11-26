@@ -104,6 +104,11 @@ Las preferencias se guardan en la tabla física de cada cuenta; las de visitante
 
 Las demos de Henry, Paul y Omar están fuera de las tablas y no generan cuentas. Una categoría nueva se crea junto al servicio, reutiliza nombres activos y no puede reactivar una categoría deshabilitada por ADMIN.
 
+`servicios.banner` guarda el nombre aleatorio de un JPG de 1500 × 800 en
+`storage/service-banners/`. El instalador añade esta columna nullable al modelo v2
+existente sin cambiar sus nueve tablas ni las FK. Los ejemplos se muestran solo
+al profesional en el formulario de nueva oferta.
+
 Las bajas son lógicas mediante `INACTIVO`; no hay borrados en cascada de atenciones o reseñas. Precio no negativo, hora final posterior, cupos válidos e índices de catálogo/horarios/bitácora se mantienen. No se procesan pagos ni se guarda precio histórico por reserva.
 
 ## Conexión, creación y migración

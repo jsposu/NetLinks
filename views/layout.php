@@ -16,8 +16,13 @@ if ($me) {
     <meta name="description" content="NetLinks: conecta con profesionales, encuentra tu servicio y solicita una atención en un horario disponible.">
     <title><?= e($title) ?> · NetLinks</title>
     <link rel="stylesheet" href="assets/css/styles.css">
+    <link rel="stylesheet" href="assets/css/design.css">
+    <link rel="stylesheet" href="assets/css/images.css">
     <script src="assets/js/themes.js"></script>
+    <script src="assets/js/motion.js"></script>
     <script src="assets/js/app.js" defer></script>
+    <script src="assets/js/image-editor.js" defer></script>
+    <script src="assets/js/service-preview.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -41,12 +46,15 @@ if ($me) {
         </div>
     </div>
 </header>
+<div class="content-area">
 <main id="contenido" class="shell main">
 <?php if (isset($_SESSION['flash'])): [$message, $type] = $_SESSION['flash']; unset($_SESSION['flash']); ?>
     <div role="alert" class="notice <?= e($type) ?>"><?= e($message) ?></div>
 <?php endif ?>
 <?= $content ?>
 </main>
-<footer class="site-footer"><div class="shell footer-inner"><div><a class="brand footer-brand" href="<?= e(url()) ?>">NetLinks</a><p>Personas. Talento. Conexiones.</p></div><p>Proyecto académico · UTP · FISC · <?= date('Y') ?></p><a href="<?= e(url('ajustes')) ?>">Hazlo tuyo · Apariencia →</a></div></footer>
+</div>
+<footer class="site-footer"><div class="shell footer-inner"><div><a class="brand footer-brand" href="<?= e(url()) ?>">NetLinks</a><p>Personas. Talento. Conexiones.</p></div><p>Proyecto académico · UTP · FISC · <?= date('Y') ?></p><div class="footer-preferences"><a href="<?= e(url('ajustes')) ?>">Apariencia →</a><label class="motion-control" for="motion-preference">Movimiento<select id="motion-preference"><option value="system">Según tu sistema</option><option value="reduced">Reducido</option><option value="off">Sin animaciones</option></select></label><span class="sr-only" id="motion-status" role="status"></span></div></div></footer>
+<?php if ($me && in_array($page, ['perfil','servicios'], true)) require ROOT . '/views/image-editor.php'; ?>
 </body>
 </html>

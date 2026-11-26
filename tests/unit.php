@@ -31,7 +31,9 @@ foreach ([
     try { validate_appearance($invalid); } catch (DomainException) { $rejected = true; }
     ensure($rejected, 'Tema o color inseguro rechazado');
 }
-ensure(appearance_for(['tema_preferencias'=>'invalid'])['preset'] === 'vino', 'Preferencias dañadas usan el tema original');
+ensure(appearance_for(['tema_preferencias'=>'invalid'])['preset'] === 'vino-oscuro', 'Preferencias dañadas usan el tema oscuro');
+ensure(appearance_for(null)['preset'] === 'vino-oscuro', 'Tema inicial oscuro');
+ensure(appearance_for(['tema_preferencias'=>'{"preset":"vino"}'])['preset'] === 'vino', 'Se conserva una elección clara anterior');
 ensure(str_contains(icon('computer'), '<svg') && !str_contains(icon('<script>'), '<script>'), 'Iconos SVG seguros');
 ensure(LOGIN_MAX_ATTEMPTS === 3 && LOGIN_LOCK_MINUTES === 15, 'Política de bloqueo 3 intentos / 15 minutos');
 ensure(account_table('ADMIN') === 'usuario_admin' && account_pk('ADMIN') === 'id_usuario_admin', 'Tabla/llave de administrador');

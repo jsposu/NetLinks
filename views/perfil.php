@@ -10,8 +10,9 @@
         <h2>Tu foto de perfil</h2><p class="muted">Se muestra junto a tu usuario y en tus servicios. Usa una foto que quieras compartir públicamente.</p>
         <form method="post" enctype="multipart/form-data" class="stack photo-upload-form">
             <?= csrf() ?><input type="hidden" name="action" value="foto_perfil">
-            <label>Seleccionar foto<input type="file" name="foto" accept="image/jpeg,image/png,image/webp" required aria-describedby="photo-help"></label>
-            <small id="photo-help" class="muted">JPG, PNG o WebP · Máximo 2 MB, 4096 × 4096 y 12 megapíxeles. Se recorta al centro y se guarda como imagen cuadrada de 512 × 512.</small>
+            <label>Seleccionar foto<input type="file" name="foto" data-image-crop="avatar" accept="image/jpeg,image/png,image/webp" required aria-describedby="photo-help"></label>
+            <small id="photo-help" class="muted">JPG, PNG o WebP. Ajusta el recorte: 500 × 500 píxeles. Editor: hasta 20 MB y 24 megapíxeles; sin editor: hasta 8 MB y recorte central.</small>
+            <img class="crop-result avatar-result" data-crop-preview="foto" alt="Vista previa de tu foto recortada" width="500" height="500" hidden>
             <button>Guardar foto</button>
         </form>
         <?php if ($u['foto_perfil']): ?><form method="post" class="remove-photo-form" data-confirm="¿Eliminar tu foto de perfil y volver a mostrar tus iniciales?"><?= csrf() ?><input type="hidden" name="action" value="foto_perfil"><input type="hidden" name="eliminar" value="1"><button class="text-button danger">Eliminar foto</button></form><?php endif ?>

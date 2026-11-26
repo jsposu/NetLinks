@@ -10,7 +10,10 @@ Abre **Ajustes** en el encabezado o `?page=ajustes`. Hay tres temas claros y tre
 | Bosque | Bosque claro | Bosque oscuro |
 | Océano | Océano claro | Océano oscuro |
 
-Puedes elegir los colores de botones/enlaces, fondo, tarjetas, texto y destacados. La pantalla ofrece vista previa inmediata, aviso de contraste y un botón para restablecer Vino claro.
+Puedes elegir los colores de botones/enlaces, fondo, tarjetas, texto y destacados. La pantalla ofrece vista previa inmediata, aviso de contraste y un botón para restablecer Vino oscuro.
+
+El tema inicial es **Vino oscuro**, también sin JavaScript. Las preferencias
+claras, oscuras o personalizadas ya guardadas se conservan.
 
 - **Con sesión:** pulsa **Guardar apariencia** para conservarla en tu cuenta y recuperarla en otros dispositivos.
 - **Como visitante:** se guarda en este navegador mediante `localStorage`, independientemente de las cuentas.

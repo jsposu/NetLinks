@@ -5,6 +5,7 @@ Documentación complementaria de NetLinks, separada por tema. Para empezar, cons
 | Tema | Contenido |
 | --- | --- |
 | [Apariencia](APARIENCIA.md) | Temas claros/oscuros, colores personalizados y tipografía estilo Apple. |
+| [Diseño y movimiento](DISENO.md) | Fondos, ilustración, variables CSS y preferencia de animaciones. |
 | [Servicios y perfil](SERVICIOS-Y-PERFIL.md) | Categorías, iconos, fotos y ejemplos visuales. |
 | [Seguridad y usuarios](SEGURIDAD.md) | Aprobación de profesionales, bloqueos, contraseñas y límites de seguridad. |
 | [Actualizaciones y respaldos](ACTUALIZACIONES.md) | Qué conserva el instalador, migraciones y copias de seguridad. |

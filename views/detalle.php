@@ -10,7 +10,7 @@ $stats = query('SELECT COUNT(*) AS total, AVG(r.calificacion) AS media FROM rese
 <a class="back-link" href="<?= e(url()) ?>">← Volver al catálogo</a>
 <div class="detail-grid">
     <section>
-        <div class="detail-art service-art"><span class="service-icon"><?= icon($s['icono']) ?></span><span class="art-category"><?= e($s['categoria']) ?></span></div>
+        <div class="detail-art service-art <?= !empty($s['banner']) ? 'has-banner' : '' ?>"><?= banner_markup($s) ?><span class="service-icon"><?= icon($s['icono']) ?></span><span class="art-category"><?= e($s['categoria']) ?></span></div>
         <div class="detail-title">
             <span class="eyebrow"><?= e($s['categoria']) ?></span><h1><?= e($s['titulo']) ?></h1>
             <p class="provider-line"><?= avatar_markup(['id'=>$s['id_usuario_profesional'],'rol'=>'PROFESIONAL','nombre'=>$s['nombre'],'apellido'=>$s['apellido'],'foto_perfil'=>$s['foto_perfil']]) ?><?= e($s['nombre'] . ' ' . $s['apellido']) ?><span class="rating"><?= $stats['total'] ? '★ ' . number_format((float)$stats['media'],1) . ' · ' . $stats['total'] . ' reseñas' : 'Sin reseñas todavía' ?></span></p>

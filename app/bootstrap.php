@@ -7,6 +7,7 @@ require_once ROOT . '/app/appearance.php';
 require_once ROOT . '/app/icons.php';
 require_once ROOT . '/app/auth.php';
 require_once ROOT . '/app/avatars.php';
+require_once ROOT . '/app/images.php';
 require_once ROOT . '/app/accounts.php';
 
 function config(): array
@@ -152,6 +153,6 @@ if (PHP_SAPI !== 'cli') {
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: DENY');
     header('Referrer-Policy: same-origin');
-    header("Content-Security-Policy: default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+    header("Content-Security-Policy: default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
     header('Cache-Control: no-store');
 }

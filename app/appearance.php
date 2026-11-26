@@ -42,5 +42,5 @@ function appearance_for(?array $account): array
         $data = json_decode($account['tema_preferencias'] ?? '', true);
         if (is_array($data)) return validate_appearance($data);
     } catch (DomainException) { /* Un valor antiguo inválido vuelve al tema original. */ }
-    return validate_appearance(['preset'=>'vino']);
+    return validate_appearance(['preset'=>'vino-oscuro']);
 }

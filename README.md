@@ -35,6 +35,10 @@ Se crean únicamente cuando la base está vacía. Las contraseñas son públicas
 
 Henry, Paul y Omar son ejemplos visuales, no cuentas de acceso.
 
+Los ejemplos solo aparecen al profesional al crear un servicio. El formulario
+incluye vista previa y banner con recorte; Perfil permite recortar la foto.
+El tema inicial es oscuro y se puede cambiar desde Ajustes.
+
 ## Instalación manual
 
 1. Inicia MySQL en XAMPP y crea la base vacía **`netlinks`** en phpMyAdmin.

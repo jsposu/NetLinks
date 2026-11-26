@@ -46,15 +46,15 @@ class Browser:
         status,html = self.post('login','login',correo=email,password=password)
         assert status == 200 and ('¡Qué gusto verte de nuevo!' in html or 'Debes cambiar tu contraseña temporal' in html),html[:1800]
         return html
-    def upload(self, content, filename='foto.png', token=None):
-        _,html = self.request('perfil')
+    def upload(self, content, filename='foto.png', token=None, page='perfil', field='foto', values=None):
+        _,html = self.request(page)
         csrf = re.search(r'name="csrf" value="([^"]+)"',html).group(1)
         boundary = 'NetLinks'+os.urandom(12).hex()
-        fields = {'csrf':token or csrf,'action':'foto_perfil'}
+        fields = {'csrf':token or csrf,'action':'foto_perfil',**(values or {})}
         body = b''.join(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k,v in fields.items())
-        body += f'--{boundary}\r\nContent-Disposition: form-data; name="foto"; filename="{filename}"\r\nContent-Type: image/png\r\n\r\n'.encode()+content
+        body += f'--{boundary}\r\nContent-Disposition: form-data; name="{field}"; filename="{filename}"\r\nContent-Type: image/png\r\n\r\n'.encode()+content
         body += f'\r\n--{boundary}--\r\n'.encode()
-        return self.request('perfil',body,headers={'Content-Type':'multipart/form-data; boundary='+boundary})
+        return self.request(page,body,headers={'Content-Type':'multipart/form-data; boundary='+boundary})
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -67,7 +67,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='netlinks-v2-',dir='/tmp/opencode' if Path('/tmp/opencode').exists() else None) as directory:
         work = Path(directory); port,http = free_port(),free_port()
         config = dict(DB_HOST='127.0.0.1',DB_PORT=str(port),DB_NAME='netlinks_test',DB_USER='root',DB_PASSWORD='')
-        env = {**os.environ,**config,'PHP_CLI_SERVER_WORKERS':'4','NETLINKS_AVATAR_DIR':str(work/'avatars')}
+        env = {**os.environ,**config,'PHP_CLI_SERVER_WORKERS':'4','NETLINKS_AVATAR_DIR':str(work/'avatars'),'NETLINKS_BANNER_DIR':str(work/'banners')}
         subprocess.run([initialize,'--no-defaults','--datadir='+str(work/'mysql'),'--auth-root-authentication-method=normal','--skip-test-db'],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         mysql = subprocess.Popen([server,'--no-defaults','--datadir='+str(work/'mysql'),'--socket='+str(work/'mysql.sock'),'--port='+str(port),'--bind-address=127.0.0.1','--pid-file='+str(work/'mysql.pid'),'--log-error='+str(work/'mysql.log'),'--innodb-buffer-pool-size=32M'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         php = None; log = (work/'php.log').open('w+'); count = 0
@@ -107,7 +107,7 @@ def main():
             for _ in range(100):
                 try: status,html=guest.request(); break
                 except urllib.error.URLError: time.sleep(.1)
-            ensure(status==200 and all(name in html for name in ['Henry Ramirez','Paul Zerpa','Omar Herrera']),'Catálogo y demos sin cuentas adicionales')
+            ensure(status==200 and 'demo-card' not in html,'Catálogo público sin ejemplos')
             if args.browser:
                 subprocess.run(['node',str(ROOT/'tests/browser.cjs'),base,args.screenshots or str(work/'screenshots')],check=True,env={**env,'CHROMIUM_PATH':shutil.which('chromium') or ''})
                 ensure(True,'Navegador: temas, colores, fuentes y móvil')
@@ -120,8 +120,9 @@ def main():
             customer.post('perfil','perfil',nombre='Giovani editado',apellido='Sanchez')
             ensure(account('usuario_admin','nombre','admin@netlinks.pa')=='Administración' and account('usuario_profesional','nombre','profesional@netlinks.pa')=='Andres','Editar cliente ID 1 no modifica otros tipos con ID 1')
             pro.post('perfil','demos',mostrar='0')
-            ensure('demo-card' not in pro.request()[1] and 'demo-card' in guest.request()[1],'Visibilidad de demos personal')
+            ensure('demo-card' not in pro.request('servicios')[1] and 'demo-card' not in guest.request()[1],'Ejemplos ocultos por preferencia y nunca públicos')
             pro.post('perfil','demos',mostrar='1')
+            ensure('demo-card' in pro.request('servicios')[1] and 'demo-card' not in customer.request()[1] and 'demo-card' not in admin.request('servicios')[1],'Ejemplos solo al crear servicio como profesional')
             customer.post('ajustes','apariencia',preset='vino-oscuro')
             ensure(account('usuario_admin','tema_preferencias IS NULL','admin@netlinks.pa')=='1','Preferencias no se cruzan entre IDs repetidos')
             customer.post('ajustes','apariencia',preset='personalizado',**{'colores[texto]':'url(ataque)'})
@@ -131,6 +132,11 @@ def main():
             ensure(sql('SELECT COUNT(*) FROM servicios')=='0','Borradores no crean ofertas')
             update(pro,titulo='Soporte Andrés',categoria_id='nueva',nueva_categoria='Mantenimiento',icono='wrench')
             service=sql('SELECT MAX(id_servicio) FROM servicios'); category=sql("SELECT id_categoria FROM categorias WHERE nombre='Mantenimiento'")
+            ensure('demo-card' not in pro.request('servicios',extra='&id='+service)[1],'Editar un servicio no muestra ejemplos')
+            original_service=sql('SELECT titulo FROM servicios WHERE id_servicio='+service)
+            sql('ALTER TABLE servicios DROP COLUMN banner')
+            run('install-local.php',payload)
+            ensure(sql('SELECT titulo FROM servicios WHERE id_servicio='+service)==original_service and sql('SELECT banner IS NULL FROM servicios WHERE id_servicio='+service)=='1','Actualización v2 añade banner conservando servicios existentes')
             ensure(bool(service) and sql('SELECT id_usuario_profesional FROM servicios WHERE id_servicio='+service)=='1','Servicio referencia a usuario_profesional')
             update(pro,id=service,titulo='Soporte Andrés',categoria_id='nueva',nueva_categoria='Mantenimiento')
             ensure(sql("SELECT COUNT(*) FROM categorias WHERE nombre='Mantenimiento'")=='1','Categoría existente reutilizada')
@@ -202,6 +208,8 @@ def main():
             ensure(bool(re.fullmatch(r'[a-f0-9]{48}\.jpg',photo)),'Foto cliente válida')
             image=guest.client.open(base+'/avatar.php?id=1&tipo=CLIENTE').read()
             ensure(image.startswith(b'\xff\xd8') and b'no_ejecutar' not in image,'Foto recodificada y servida desde el tipo correcto')
+            dimensions=subprocess.check_output([args.php,'-r','$i=getimagesizefromstring(stream_get_contents(STDIN)); echo $i[0]."x".$i[1];'],input=image).decode()
+            ensure(dimensions=='500x500','Servidor impone foto de perfil de 500 × 500')
             try: guest.client.open(base+'/avatar.php?id=1&tipo=ADMIN'); raise AssertionError('Avatar ajeno')
             except urllib.error.HTTPError as ex: ensure(ex.code==404,'ID repetido no entrega foto de otro tipo')
             customer.upload(b'<svg><script>alert(1)</script></svg>','vector.svg')
@@ -210,6 +218,32 @@ def main():
             ensure(account('usuario_cliente','foto_perfil','cliente@netlinks.pa')==photo,'CSRF de foto validado')
             customer.post('perfil','foto_perfil',eliminar='1')
             ensure(not (work/'avatars'/photo).exists(),'Eliminar foto retira solo el archivo propio')
+            # Normalización de banner también sin depender de JavaScript.
+            values=dict(action='servicio',id=service,titulo='Soporte Andrés',descripcion='Una atención personalizada',precio='25.00',categoria_id=category,estado='ACTIVO',icono='computer')
+            pro.upload(png+b'<?php no_ejecutar(); ?>',page='servicios',field='banner',values=values)
+            banner=sql('SELECT banner FROM servicios WHERE id_servicio='+service)
+            ensure(bool(re.fullmatch(r'[a-f0-9]{48}\.jpg',banner)),'Banner con nombre aleatorio')
+            bannerbytes=guest.client.open(base+'/service-banner.php?id='+service).read()
+            size=subprocess.check_output([args.php,'-r','$i=getimagesizefromstring(stream_get_contents(STDIN)); echo $i[0]."x".$i[1];'],input=bannerbytes).decode()
+            ensure(size=='1500x800' and b'no_ejecutar' not in bannerbytes,'Servidor normaliza banner a 1500 × 800 y descarta contenido agregado')
+            ensure('service-banner.php?' in guest.request()[1] and 'has-banner' in guest.request('detalle',extra='&id='+service)[1],'Banner aparece en catálogo y detalle')
+            pro.upload(b'<svg><script>bad()</script></svg>',page='servicios',field='banner',values=values)
+            ensure(sql('SELECT banner FROM servicios WHERE id_servicio='+service)==banner,'Banner SVG rechazado sin perder el anterior')
+            files=set((work/'banners').iterdir())
+            pro.upload(png,page='servicios',field='banner',values=values|{'categoria_id':'999999'})
+            ensure(set((work/'banners').iterdir())==files,'Fallo al guardar retira el banner nuevo')
+            customer.upload(png,page='perfil',field='banner',values=values)
+            ensure(set((work/'banners').iterdir())==files,'Cliente no puede subir un banner de servicio')
+            pro.upload(png,token='invalido',page='servicios',field='banner',values=values)
+            ensure(set((work/'banners').iterdir())==files,'Banner protegido contra CSRF')
+            pro.post('servicios','servicio',**{k:v for k,v in values.items() if k!='action'})
+            ensure(sql('SELECT banner FROM servicios WHERE id_servicio='+service)==banner,'Editar texto conserva el banner existente')
+            pro.post('servicios','servicio',**({k:v for k,v in values.items() if k!='action'}|{'estado':'INACTIVO'}))
+            try: guest.client.open(base+'/service-banner.php?id='+service); raise AssertionError('Banner privado')
+            except urllib.error.HTTPError as ex: ensure(ex.code==404,'Banner de oferta inactiva no es público')
+            ensure(pro.client.open(base+'/service-banner.php?id='+service).status==200,'Propietario puede ver su banner inactivo')
+            pro.post('servicios','servicio',**({k:v for k,v in values.items() if k!='action'}|{'eliminar_banner':'1'}))
+            ensure(not (work/'banners'/banner).exists() and sql('SELECT banner IS NULL FROM servicios WHERE id_servicio='+service)=='1','Quitar banner limpia archivo y vuelve al icono')
             ensure(admin.request('reportes')[0]==200 and 'Bitácora' in admin.request('reportes')[1],'Reportes y bitácora con tres actores')
             # Reinstalar no cambia ninguna fila.
             before={t:sql(f'SELECT * FROM {t} ORDER BY 1') for t in TABLES}
@@ -222,6 +256,8 @@ def main():
                 pending2.post('registro','registro',nombre='Pendiente',apellido='Demo',correo='pendiente@netlinks.pa',password=PASSWORD,rol='PROFESIONAL')
                 subprocess.run(['node',str(ROOT/'tests/browser.cjs'),base,args.screenshots or str(work/'screenshots'),'admin'],check=True,env={**env,'CHROMIUM_PATH':shutil.which('chromium') or '','TEST_ADMIN_EMAIL':'admin@netlinks.pa','TEST_ADMIN_PASSWORD':PASSWORD})
                 ensure(True,'Navegador ADMIN y formularios actualizados')
+                subprocess.run(['node',str(ROOT/'tests/browser.cjs'),base,args.screenshots or str(work/'screenshots'),'professional'],check=True,env={**env,'CHROMIUM_PATH':shutil.which('chromium') or '','TEST_PRO_PASSWORD':PASSWORD})
+                ensure(True,'Navegador profesional: banners, recortes y vista previa')
             # Modelo v1 desechable con historial real y IDs conservados.
             legacy='netlinks_legacy_test'
             sql(f'CREATE DATABASE {legacy} CHARACTER SET utf8mb4',database=None)

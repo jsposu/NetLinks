@@ -1,6 +1,6 @@
 <?php $appearance = appearance_for(user()); $presets = theme_presets(); ?>
 <div class="page-heading">
-    <div><span class="eyebrow">Ajustes / Apariencia</span><h1>Tu espacio. A tu manera.</h1><p class="muted">Elige un tema o construye tu propia paleta. Los cambios se previsualizan al instante y solo afectan tu experiencia.</p></div>
+    <div><span class="eyebrow">Ajustes / Apariencia</span><h1>A tu manera.</h1><p class="muted">Elige un tema o crea tu paleta. Vista previa instantánea, solo para ti.</p></div>
     <?= icon('settings', 'heading-icon') ?>
 </div>
 <form method="post" id="appearance-form" class="appearance-layout" data-authenticated="<?= user() ? 'true' : 'false' ?>">

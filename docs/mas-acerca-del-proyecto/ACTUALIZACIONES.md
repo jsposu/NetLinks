@@ -19,6 +19,11 @@ Si instalaste la primera versión, sus ofertas anteriores siguen presentes: no s
 
 ## Migración v1 → v2: tres tablas de cuentas
 
+La actualización de imágenes añade de forma idempotente `servicios.banner`
+(`VARCHAR(52) NULL`) a bases v2 existentes. Conserva los registros y archivos de
+`storage/avatars/` y `storage/service-banners/`; no redimensiona fotos anteriores.
+El tema oscuro se usa solo sin preferencia guardada.
+
 El modelo v2 sustituye las tablas activas `usuarios` y `roles` por `usuario_admin`, `usuario_profesional` y `usuario_cliente`. Las PK y sus FK se llaman igual; consulta la [tabla de relaciones](../../README.md#base-de-datos).
 
 Antes de ejecutar `instalar.py`:

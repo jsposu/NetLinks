@@ -108,8 +108,14 @@ function handle_action(): never
             if (!isset(service_icons()[$icon])) throw new DomainException('Selecciona un icono válido.');
             $estado = text('estado', 10);
             if (!in_array($estado, ['ACTIVO','INACTIVO'], true)) throw new DomainException('Estado inválido.');
-            transaction(function () use ($id, $u, $titulo, $descripcion, $precio, $categoria, $estado, $icon, $newCategory, $professional) {
-                if ($id) service_owned($id, $u, true);
+            if ($id) service_owned($id, $u);
+            $removeBanner = ($_POST['eliminar_banner'] ?? '') === '1';
+            $upload = is_array($_FILES['banner'] ?? null) ? $_FILES['banner'] : [];
+            $newBanner = ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE ? store_image($upload, 'banner') : null;
+            try {
+            $oldBanner = transaction(function () use ($id, $u, $titulo, $descripcion, $precio, $categoria, $estado, $icon, $newCategory, $professional, $removeBanner, $newBanner) {
+                $old = $id ? service_owned($id, $u, true) : null;
+                $banner = $newBanner ?? ($removeBanner ? null : ($old['banner'] ?? null));
                 $owner = account_find('PROFESIONAL', $professional);
                 if (!$owner || $owner['estado'] !== 'ACTIVO' || $owner['aprobacion'] !== 'APROBADA') throw new DomainException('Selecciona un profesional activo y aprobado.');
                 if ($newCategory !== null) {
@@ -123,10 +129,13 @@ function handle_action(): never
                     }
                 }
                 if (!query("SELECT id_categoria FROM categorias WHERE id_categoria=? AND estado='ACTIVO'", [$categoria])->fetch()) throw new DomainException('Selecciona una categoría activa.');
-                if ($id) query('UPDATE servicios SET titulo=?, descripcion=?, precio=?, id_categoria=?, estado=?, icono=?, id_usuario_profesional=? WHERE id_servicio=?', [$titulo, $descripcion, $precio, $categoria, $estado, $icon, $professional, $id]);
-                else query('INSERT INTO servicios (id_usuario_profesional, id_categoria, titulo, descripcion, precio, estado, icono) VALUES (?, ?, ?, ?, ?, ?, ?)', [$professional, $categoria, $titulo, $descripcion, $precio, $estado, $icon]);
+                if ($id) query('UPDATE servicios SET titulo=?, descripcion=?, precio=?, id_categoria=?, estado=?, icono=?, id_usuario_profesional=?, banner=? WHERE id_servicio=?', [$titulo, $descripcion, $precio, $categoria, $estado, $icon, $professional, $banner, $id]);
+                else query('INSERT INTO servicios (id_usuario_profesional, id_categoria, titulo, descripcion, precio, estado, icono, banner) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [$professional, $categoria, $titulo, $descripcion, $precio, $estado, $icon, $banner]);
                 audit('SERVICIO', $id ? "Servicio #$id actualizado" : 'Servicio creado');
+                return ($newBanner || $removeBanner) ? ($old['banner'] ?? null) : null;
             });
+            } catch (Throwable $ex) { remove_stored_image($newBanner, 'banner'); throw $ex; }
+            remove_stored_image($oldBanner, 'banner');
             flash('Servicio guardado.'); redirect('servicios');
         case 'desactivar_servicio':
             $u = require_role(['ADMIN','PROFESIONAL']); $id = post_id('id');

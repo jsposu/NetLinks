@@ -1,12 +1,13 @@
 <?php
 $demoUser = user();
+if (!$demoUser || $demoUser['rol'] !== 'PROFESIONAL' || !empty($id)) return;
 $canManageDemos = $demoUser && in_array($demoUser['rol'], ['PROFESIONAL','ADMIN'], true);
 $showDemos = !$canManageDemos || !empty($demoUser['mostrar_demos']);
 $templates = require ROOT . '/app/professional-templates.php';
 ?>
 <section class="demo-section">
     <div class="section-heading">
-        <div><span class="eyebrow">Demostración · No son anuncios reales</span><h2>Ideas para tu próximo servicio</h2></div>
+        <div><span class="eyebrow">Inspiración · Servicios de ejemplo</span><h2>Tu talento, en acción.</h2></div>
         <?php if ($canManageDemos): ?>
         <form method="post" <?= $showDemos ? 'data-confirm="¿Retirar todos los ejemplos de tu vista? No se eliminarán servicios reales."' : '' ?>>
             <?= csrf() ?><input type="hidden" name="action" value="demos"><input type="hidden" name="mostrar" value="<?= $showDemos ? '0' : '1' ?>">
@@ -15,7 +16,7 @@ $templates = require ROOT . '/app/professional-templates.php';
         <?php endif ?>
     </div>
     <?php if ($showDemos): ?>
-    <p class="muted demo-disclaimer">Henry, Paul y Omar son nombres de ejemplo, no cuentas de usuario. Estas tarjetas no se pueden reservar. Puedes usarlas como punto de partida o quitarlas todas de tu vista.</p>
+    <p class="muted demo-disclaimer">Henry, Paul y Omar son ejemplos, no cuentas reales. No admiten reservas; sirven de inspiración o plantilla.</p>
     <div class="service-grid">
         <?php foreach ($templates as $template): ?>
         <article class="service-card demo-card">

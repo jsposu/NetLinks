@@ -19,8 +19,9 @@ Cada oferta pertenece a `usuario_profesional` mediante `id_usuario_profesional`.
 Clientes, profesionales y ADMIN pueden abrir **Mi perfil → Tu foto de perfil** para subir, reemplazar o eliminar su imagen. Se muestra en el encabezado, junto al profesional en el catálogo/detalle y en Gestión de Usuarios. Sin foto se muestran las iniciales.
 
 - Formatos: **JPG, PNG y WebP**.
-- Límite: **2 MB**, dimensiones máximas **4096 × 4096** y **12 megapíxeles**.
-- Se recorta al centro y se recodifica como **JPEG de 512 × 512**, descartando metadatos y contenido añadido al archivo original. No se aceptan SVG ni GIF.
+- Editor: hasta **20 MB**, **24 megapíxeles** y **12000 píxeles por lado**, horizontal o vertical. Permite arrastrar, ampliar y ajustar el encuadre con teclado.
+- Se guarda un **JPEG de 500 × 500**, descartando el original, metadatos y contenido añadido. No se aceptan SVG ni GIF. Las fotos anteriores se conservan hasta reemplazarlas.
+- Sin JavaScript: hasta **8 MB** (o el límite menor de PHP), con recorte central. El servidor siempre valida y normaliza el archivo.
 - La foto se comparte públicamente junto al usuario y sus servicios; utiliza una imagen apropiada para ese fin.
 - El archivo se guarda fuera de `public/`, en **`storage/avatars/`**, con nombre aleatorio. Solo `public/avatar.php` entrega las imágenes verificadas de cuentas activas/aprobadas por **tipo + ID**; no acepta rutas del usuario ni mezcla fotos de cuentas con el mismo número en tablas distintas.
 - Las fotos no se copian desde la carpeta de trabajo, no se suben a Git y no se sobrescriben al reinstalar. Al reemplazar o eliminar una foto se retira únicamente el archivo anterior de esa cuenta.
@@ -29,7 +30,7 @@ Se requieren las extensiones PHP **GD** y **fileinfo**, normalmente incluidas en
 
 ## Ejemplos visuales sin usuarios
 
-El catálogo y **Mis servicios** muestran estas tarjetas separadas de las ofertas reales:
+Estas tarjetas aparecen **solo al final de Mis servicios al agregar un servicio como PROFESIONAL**. No aparecen en el catálogo público, para clientes/ADMIN ni al editar:
 
 | Nombre de ejemplo | Oferta | Precio orientativo |
 | --- | --- | --- |
@@ -47,3 +48,22 @@ El profesional entra con su propia cuenta y puede:
 4. Editar sus ofertas, agregar otras y definir horarios. ADMIN supervisa globalmente; otros profesionales no pueden modificar ofertas ajenas.
 
 Los ejemplos se definen en `app/professional-templates.php`. Define los horarios de tus ofertas desde tu cuenta profesional: las demos no generan disponibilidad.
+
+## Vista previa y banner
+
+El formulario actualiza una tarjeta en tiempo real con título, descripción,
+categoría, precio, icono, estado y banner. No guarda automáticamente.
+
+El banner opcional usa el mismo editor del perfil, con proporción **1500 × 800**.
+Se admite imagen horizontal o vertical; se guarda únicamente el JPG normalizado
+con calidad 85, no el original. Sin banner sigue apareciendo el icono.
+
+El nombre aleatorio queda en `servicios.banner`; el archivo, en
+`storage/service-banners/`. Lo entrega `public/service-banner.php` solo para
+ofertas visibles o su propietario/ADMIN. Los textos no se superponen a la foto.
+Reemplazar o quitar retira el archivo anterior tras confirmar la transacción;
+si guardar falla, se retira el nuevo. Desactivar conserva la imagen.
+
+Ejecuta el instalador para añadir `banner` a una base existente sin alterar
+servicios o relaciones. Respalda también `storage/service-banners/`: el instalador
+conserva sus archivos. `NETLINKS_BANNER_DIR` permite aislarlos en pruebas.

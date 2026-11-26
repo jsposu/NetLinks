@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS `servicios` (
  estado ENUM('ACTIVO','INACTIVO') NOT NULL DEFAULT 'ACTIVO',
  creada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
  icono VARCHAR(20) NOT NULL DEFAULT 'briefcase',
+ banner VARCHAR(52) NULL,
  FOREIGN KEY (id_usuario_profesional) REFERENCES `usuario_profesional`(id_usuario_profesional),
  FOREIGN KEY (id_categoria) REFERENCES `categorias`(id_categoria),
  CHECK (precio >= 0),

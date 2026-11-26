@@ -19,6 +19,8 @@ try {
         $legacy = schema_exists($pdo,'usuarios');
         if ($legacy) migrate_legacy_schema($pdo);
         else $pdo->exec(schema_sql());
+        $column = $pdo->query("SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='servicios' AND column_name='banner'")->fetchColumn();
+        if (!$column) $pdo->exec('ALTER TABLE servicios ADD COLUMN banner VARCHAR(52) NULL');
     } finally {
         $release = $pdo->prepare('SELECT RELEASE_LOCK(?)'); $release->execute([$name]);
     }

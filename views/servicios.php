@@ -23,7 +23,7 @@ $services = query('SELECT s.*, s.id_servicio AS id, c.nombre AS categoria, u.nom
     <section class="panel">
         <h2><?= $fromTemplate ? 'Personalizar un ejemplo' : ($edit ? 'Editar mi oferta' : 'Agregar un servicio') ?></h2>
         <?php if ($fromTemplate): ?><p class="notice">Este es solo un borrador. Adapta el contenido y selecciona una categoría activa antes de publicarlo.</p><?php endif ?>
-        <form method="post" class="stack">
+        <form method="post" enctype="multipart/form-data" class="stack" id="service-form">
             <?= csrf() ?><input type="hidden" name="action" value="servicio"><input type="hidden" name="id" value="<?= $id ?>">
             <?php if ($u['rol'] === 'ADMIN'): ?><label>Profesional propietario<select name="id_usuario_profesional" required><option value="">Selecciona un profesional aprobado</option><?php foreach ($professionals as $p): ?><option value="<?= $p['id_usuario_profesional'] ?>" <?= (int)($edit['id_usuario_profesional'] ?? 0) === (int)$p['id_usuario_profesional'] ? 'selected' : '' ?>><?= e($p['nombre'].' '.$p['apellido']) ?></option><?php endforeach ?></select></label><?php endif ?>
             <label>¿Qué ofreces?<input name="titulo" maxlength="120" value="<?= e($edit['titulo'] ?? '') ?>" placeholder="Un título claro para tu servicio" required></label>
@@ -41,11 +41,23 @@ $services = query('SELECT s.*, s.id_servicio AS id, c.nombre AS categoria, u.nom
                 <label>Estado<select name="estado"><?php foreach (['ACTIVO','INACTIVO'] as $state): ?><option <?= ($edit['estado'] ?? '') === $state ? 'selected' : '' ?>><?= $state ?></option><?php endforeach ?></select></label>
             </div>
             <fieldset class="icon-picker"><legend>Icono del servicio</legend><div class="icon-picker-grid"><?php foreach (service_icons() as $key=>$label): ?><label title="<?= e($label) ?>"><input type="radio" name="icono" value="<?= e($key) ?>" aria-label="<?= e($label) ?>" <?= ($edit['icono'] ?? 'briefcase') === $key ? 'checked' : '' ?>><?= icon($key) ?></label><?php endforeach ?></div></fieldset>
+            <label>Banner del servicio (opcional)<input type="file" name="banner" data-image-crop="banner" accept="image/jpeg,image/png,image/webp" aria-describedby="banner-help"></label>
+            <small id="banner-help" class="muted">Horizontal o vertical: ajusta el encuadre. Guardamos solo un JPG de 1500 × 800. Editor: hasta 20 MB y 24 megapíxeles; sin editor: hasta 8 MB y recorte central.</small>
+            <?php if (!empty($edit['banner'])): ?><label><input type="checkbox" name="eliminar_banner" value="1"> Quitar el banner actual</label><?php endif ?>
             <button><?= $id ? 'Guardar cambios' : 'Publicar servicio' ?> <?= icon($id ? 'arrow' : 'plus') ?></button>
             <?php if ($edit): ?><a href="<?= e(url('servicios')) ?>">Cancelar edición / agregar otro servicio</a><?php endif ?>
         </form>
     </section>
     <section class="panel">
+        <section class="service-preview" aria-labelledby="preview-heading">
+            <span class="eyebrow">Así se verá tu oferta</span><h2 id="preview-heading">Vista previa</h2>
+            <article class="service-card" id="service-preview">
+                <div class="service-art <?= !empty($edit['banner']) ? 'has-banner' : '' ?>"><?= banner_markup(($edit ?? []) + ['id'=>$id]) ?><span class="service-icon"><?= icon($edit['icono'] ?? 'briefcase') ?></span><span class="art-category" data-preview="category">Tu categoría</span></div>
+                <div class="service-body"><div class="provider-line" data-preview="provider"><?= e($u['nombre'].' '.$u['apellido']) ?></div><h3 data-preview="title"><?= e($edit['titulo'] ?? 'El título de tu servicio') ?></h3><p data-preview="description"><?= e(mb_strimwidth($edit['descripcion'] ?? 'Cuenta qué ofreces y cómo puedes ayudar.',0,142,'…')) ?></p><div class="service-bottom"><div><strong data-preview="price"><?= money($edit['precio'] ?? 0) ?></strong><small>por atención</small></div><?= icon('arrow') ?></div><span class="availability" data-preview="state">Borrador · No publicado</span></div>
+            </article>
+            <p class="muted"><small>Vista orientativa. Los horarios se agregan después de guardar.</small></p>
+            <noscript><p>Activa JavaScript para actualizar la vista previa mientras escribes.</p></noscript>
+        </section>
         <div class="section-heading"><h2>Mis ofertas <span class="count"><?= count($services) ?></span></h2><a href="<?= e(url('servicios')) ?>">+ Nueva</a></div>
         <?php if (!$services): ?><div class="empty"><?= icon('plus', 'heading-icon') ?><p class="muted">Empieza con tu primer servicio.</p></div><?php endif ?>
         <?php foreach ($services as $s): ?>
@@ -61,4 +73,4 @@ $services = query('SELECT s.*, s.id_servicio AS id, c.nombre AS categoria, u.nom
         <?php endforeach ?>
     </section>
 </div>
-<?php require ROOT . '/views/demo-services.php'; ?>
+<?php if ($u['rol'] === 'PROFESIONAL' && !$id) require ROOT . '/views/demo-services.php'; ?>

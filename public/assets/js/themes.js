@@ -52,7 +52,7 @@
         if (valid(stored)) current = stored;
       } catch { /* El tema sigue funcionando si el navegador bloquea el almacenamiento. */ }
     }
-    if (!valid(current)) current = { preset: 'vino', colores: presets.vino.colores };
+    if (!valid(current)) current = { preset: 'vino-oscuro', colores: presets['vino-oscuro'].colores };
     apply(current);
   } catch { return; }
 
@@ -86,7 +86,7 @@
       preview();
     }));
     document.querySelector('#reset-appearance').addEventListener('click', () => {
-      current = { preset: 'vino', colores: { ...presets.vino.colores } };
+      current = { preset: 'vino-oscuro', colores: { ...presets['vino-oscuro'].colores } };
       preview();
     });
     form.addEventListener('submit', event => {
