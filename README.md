@@ -108,6 +108,6 @@ La foto se guarda como archivo en `storage/avatars/`; la base conserva solo su n
 
 ---
 
-**Entregable 2** (CRUD, módulo transaccional, seguridad y evidencias): [docs/ENTREGABLE-2.md](docs/ENTREGABLE-2.md) · evidencias en [security/evidencias](security/evidencias/README.md).
+**Entregable 3 · Versión avanzada de seguridad** (CRUD, módulo transaccional, seguridad y evidencias): [docs/ENTREGABLE-3.md](docs/ENTREGABLE-3.md) · evidencias en [security/evidencias](security/evidencias/README.md).
 
 Más información en **[Más acerca del proyecto](docs/mas-acerca-del-proyecto/README.md)**: apariencia, uso de servicios, seguridad, actualizaciones, funcionamiento detallado de la base, pruebas y solución de problemas.

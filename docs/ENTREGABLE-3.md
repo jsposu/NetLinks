@@ -1,4 +1,4 @@
-# Entregable 2 · Avance funcional y seguridad
+# Entregable 3 · Versión avanzada de seguridad
 
 NetLinks · Portal de servicios profesionales · UTP · FISC · Desarrollo Web.
 Las evidencias reproducibles están en [`security/evidencias/`](../security/evidencias/README.md).
