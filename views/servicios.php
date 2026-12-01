@@ -24,10 +24,10 @@ $services = query('SELECT s.*, s.id_servicio AS id, c.nombre AS categoria, u.nom
         <h2><?= $fromTemplate ? 'Personalizar un ejemplo' : ($edit ? 'Editar mi oferta' : 'Agregar un servicio') ?></h2>
         <?php if ($fromTemplate): ?><p class="notice">Este es solo un borrador. Adapta el contenido y selecciona una categoría activa antes de publicarlo.</p><?php endif ?>
         <form method="post" enctype="multipart/form-data" class="stack" id="service-form">
-            <?= csrf() ?><input type="hidden" name="action" value="servicio"><input type="hidden" name="id" value="<?= $id ?>">
-            <?php if ($u['rol'] === 'ADMIN'): ?><label>Profesional propietario<select name="id_usuario_profesional" required><option value="">Selecciona un profesional aprobado</option><?php foreach ($professionals as $p): ?><option value="<?= $p['id_usuario_profesional'] ?>" <?= (int)($edit['id_usuario_profesional'] ?? 0) === (int)$p['id_usuario_profesional'] ? 'selected' : '' ?>><?= e($p['nombre'].' '.$p['apellido']) ?></option><?php endforeach ?></select></label><?php endif ?>
+            <?= csrf() ?><input type="hidden" name="action" value="servicio"><input type="hidden" name="id" value="<?= e($id) ?>">
+            <?php if ($u['rol'] === 'ADMIN'): ?><label>Profesional propietario<select name="id_usuario_profesional" required><option value="">Selecciona un profesional aprobado</option><?php foreach ($professionals as $p): ?><option value="<?= e($p['id_usuario_profesional']) ?>" <?= (int)($edit['id_usuario_profesional'] ?? 0) === (int)$p['id_usuario_profesional'] ? 'selected' : '' ?>><?= e($p['nombre'].' '.$p['apellido']) ?></option><?php endforeach ?></select></label><?php endif ?>
             <label>¿Qué ofreces?<input name="titulo" maxlength="120" value="<?= e($edit['titulo'] ?? '') ?>" placeholder="Un título claro para tu servicio" required></label>
-            <label>Categoría<select id="service-category" name="categoria_id" required><option value="">Selecciona una categoría activa</option><?php foreach ($categories as $c): ?><option value="<?= $c['id'] ?>" <?= (int)($edit['id_categoria'] ?? 0) === (int)$c['id'] ? 'selected' : '' ?>><?= e($c['nombre']) ?></option><?php endforeach ?><option value="nueva">+ Crear una categoría nueva…</option></select></label>
+            <label>Categoría<select id="service-category" name="categoria_id" required><option value="">Selecciona una categoría activa</option><?php foreach ($categories as $c): ?><option value="<?= e($c['id']) ?>" <?= (int)($edit['id_categoria'] ?? 0) === (int)$c['id'] ? 'selected' : '' ?>><?= e($c['nombre']) ?></option><?php endforeach ?><option value="nueva">+ Crear una categoría nueva…</option></select></label>
             <details id="new-category-fields" class="inline-category">
                 <summary>+ Agregar categoría</summary>
                 <label>Nombre de la nueva categoría<input name="nueva_categoria" maxlength="80" placeholder="Ej. Fotografía o mantenimiento"></label>
@@ -38,7 +38,7 @@ $services = query('SELECT s.*, s.id_servicio AS id, c.nombre AS categoria, u.nom
             <small class="muted">Puedes agregar detalles, paquetes o condiciones aquí. Para una oferta con otro precio u horario, crea un servicio separado.</small>
             <div class="form-grid">
                 <label>Precio por atención ($)<input type="number" name="precio" min="0" max="99999999.99" step="0.01" value="<?= e($edit['precio'] ?? '') ?>" required></label>
-                <label>Estado<select name="estado"><?php foreach (['ACTIVO','INACTIVO'] as $state): ?><option <?= ($edit['estado'] ?? '') === $state ? 'selected' : '' ?>><?= $state ?></option><?php endforeach ?></select></label>
+                <label>Estado<select name="estado"><?php foreach (['ACTIVO','INACTIVO'] as $state): ?><option <?= ($edit['estado'] ?? '') === $state ? 'selected' : '' ?>><?= e($state) ?></option><?php endforeach ?></select></label>
             </div>
             <fieldset class="icon-picker"><legend>Icono del servicio</legend><div class="icon-picker-grid"><?php foreach (service_icons() as $key=>$label): ?><label title="<?= e($label) ?>"><input type="radio" name="icono" value="<?= e($key) ?>" aria-label="<?= e($label) ?>" <?= ($edit['icono'] ?? 'briefcase') === $key ? 'checked' : '' ?>><?= icon($key) ?></label><?php endforeach ?></div></fieldset>
             <label>Banner del servicio (opcional)<input type="file" name="banner" data-image-crop="banner" accept="image/jpeg,image/png,image/webp" aria-describedby="banner-help"></label>
@@ -58,16 +58,16 @@ $services = query('SELECT s.*, s.id_servicio AS id, c.nombre AS categoria, u.nom
             <p class="muted"><small>Vista orientativa. Los horarios se agregan después de guardar.</small></p>
             <noscript><p>Activa JavaScript para actualizar la vista previa mientras escribes.</p></noscript>
         </section>
-        <div class="section-heading"><h2>Mis ofertas <span class="count"><?= count($services) ?></span></h2><a href="<?= e(url('servicios')) ?>">+ Nueva</a></div>
+        <div class="section-heading"><h2>Mis ofertas <span class="count"><?= e(count($services)) ?></span></h2><a href="<?= e(url('servicios')) ?>">+ Nueva</a></div>
         <?php if (!$services): ?><div class="empty"><?= icon('plus', 'heading-icon') ?><p class="muted">Empieza con tu primer servicio.</p></div><?php endif ?>
         <?php foreach ($services as $s): ?>
         <article class="managed-item">
             <div class="managed-service-icon"><?= icon($s['icono']) ?></div>
-            <div class="section-heading"><h3><?= e($s['titulo']) ?></h3><span class="badge <?= strtolower($s['estado']) ?>"><?= e($s['estado']) ?></span></div>
+            <div class="section-heading"><h3><?= e($s['titulo']) ?></h3><span class="badge <?= e(strtolower($s['estado'])) ?>"><?= e($s['estado']) ?></span></div>
             <p class="muted"><?= e($s['categoria']) ?> · <?= money($s['precio']) ?><?php if ($u['rol'] === 'ADMIN'): ?> · <?= e($s['nombre'] . ' ' . $s['apellido']) ?><?php endif ?></p>
             <div class="actions">
                 <a href="<?= e(url('servicios',['id'=>$s['id']])) ?>">Editar oferta</a><a href="<?= e(url('horarios',['id'=>$s['id']])) ?>">Horarios</a><a href="<?= e(url('detalle',['id'=>$s['id']])) ?>">Ver</a>
-                <?php if ($s['estado'] === 'ACTIVO'): ?><form method="post" data-confirm="¿Desactivar el servicio? No se borrarán las solicitudes."><?= csrf() ?><input type="hidden" name="action" value="desactivar_servicio"><input type="hidden" name="id" value="<?= $s['id'] ?>"><button class="text-button danger">Desactivar</button></form><?php endif ?>
+                <?php if ($s['estado'] === 'ACTIVO'): ?><form method="post" data-confirm="¿Desactivar el servicio? No se borrarán las solicitudes."><?= csrf() ?><input type="hidden" name="action" value="desactivar_servicio"><input type="hidden" name="id" value="<?= e($s['id']) ?>"><button class="text-button danger">Desactivar</button></form><?php endif ?>
             </div>
         </article>
         <?php endforeach ?>

@@ -79,7 +79,7 @@ public/
 views/                       Pantallas; layout.php contiene cabecera y pie
 storage/avatars/             Fotos de usuarios, excluidas de Git
 docs/mas-acerca-del-proyecto/ Documentación complementaria por tema
-security/                    Controles técnicos de seguridad
+security/                    Controles técnicos de seguridad y evidencias generadas
 tests/                       Pruebas automáticas y guía de aceptación
 instalar.py                  Instalador y actualizador para XAMPP
 ```
@@ -107,5 +107,7 @@ La foto se guarda como archivo en `storage/avatars/`; la base conserva solo su n
 `vista_usuarios` permite listar las tres clases en Gestión de Usuarios; es una **vista de solo lectura**, no una cuarta tabla de cuentas. La identidad es **tipo + ID**: un administrador y un cliente pueden tener ambos el número 1 sin ser la misma cuenta. Los correos se mantienen únicos entre las tres tablas desde PHP.
 
 ---
+
+**Entregable 2** (CRUD, módulo transaccional, seguridad y evidencias): [docs/ENTREGABLE-2.md](docs/ENTREGABLE-2.md) · evidencias en [security/evidencias](security/evidencias/README.md).
 
 Más información en **[Más acerca del proyecto](docs/mas-acerca-del-proyecto/README.md)**: apariencia, uso de servicios, seguridad, actualizaciones, funcionamiento detallado de la base, pruebas y solución de problemas.

@@ -57,7 +57,7 @@ $initialAppearance = appearance_for($me);
 <?= $content ?>
 </main>
 </div>
-<footer class="site-footer"><div class="shell footer-inner"><div><a class="brand footer-brand" href="<?= e(url()) ?>">NetLinks</a><p>Personas. Talento. Conexiones.</p></div><p>Proyecto académico · UTP · FISC · <?= date('Y') ?></p><div class="footer-preferences"><a href="<?= e(url('ajustes')) ?>">Apariencia →</a><label class="motion-control" for="motion-preference">Movimiento<select id="motion-preference"><option value="system">Según tu sistema</option><option value="reduced">Reducido</option><option value="off">Sin animaciones</option></select></label><span class="sr-only" id="motion-status" role="status"></span></div></div></footer>
+<footer class="site-footer"><div class="shell footer-inner"><div><a class="brand footer-brand" href="<?= e(url()) ?>">NetLinks</a><p>Personas. Talento. Conexiones.</p></div><p>Proyecto académico · UTP · FISC · <?= e(date('Y')) ?></p><div class="footer-preferences"><a href="<?= e(url('ajustes')) ?>">Apariencia →</a><label class="motion-control" for="motion-preference">Movimiento<select id="motion-preference"><option value="system">Según tu sistema</option><option value="reduced">Reducido</option><option value="off">Sin animaciones</option></select></label><span class="sr-only" id="motion-status" role="status"></span></div></div></footer>
 <?php if ($me && in_array($page, ['perfil','servicios'], true)) require ROOT . '/views/image-editor.php'; ?>
 </body>
 </html>

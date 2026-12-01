@@ -47,8 +47,18 @@ function db(): PDO
 
 function query(string $sql, array $params = []): PDOStatement
 {
+    // Toda consulta pasa por aquí: sentencia preparada y cada valor ligado con su tipo.
+    // Los identificadores (tablas/columnas) solo provienen de listas fijas del código.
     $statement = db()->prepare($sql);
-    $statement->execute($params);
+    foreach (array_values($params) as $index => $value) {
+        $statement->bindValue($index + 1, $value, match (true) {
+            is_int($value) => PDO::PARAM_INT,
+            is_bool($value) => PDO::PARAM_BOOL,
+            $value === null => PDO::PARAM_NULL,
+            default => PDO::PARAM_STR,
+        });
+    }
+    $statement->execute();
     return $statement;
 }
 

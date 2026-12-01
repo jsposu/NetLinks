@@ -244,6 +244,22 @@ def main():
             ensure(pro.client.open(base+'/service-banner.php?id='+service).status==200,'Propietario puede ver su banner inactivo')
             pro.post('servicios','servicio',**({k:v for k,v in values.items() if k!='action'}|{'eliminar_banner':'1'}))
             ensure(not (work/'banners'/banner).exists() and sql('SELECT banner IS NULL FROM servicios WHERE id_servicio='+service)=='1','Quitar banner limpia archivo y vuelve al icono')
+            # Baja lógica explícita de categorías y cuentas (D del CRUD), solo ADMIN.
+            customer.post('perfil','estado_categoria',id=category,estado='INACTIVO')
+            ensure(sql('SELECT estado FROM categorias WHERE id_categoria='+category)=='ACTIVO','Cliente no puede desactivar categorías')
+            admin.post('categorias','estado_categoria',id=category,estado='INACTIVO')
+            ensure(sql('SELECT estado FROM categorias WHERE id_categoria='+category)=='INACTIVO' and 'Mantenimiento' not in guest.request()[1],'ADMIN desactiva categoría y sale del catálogo')
+            admin.post('categorias','estado_categoria',id=category,estado='ACTIVO')
+            ensure(sql('SELECT estado FROM categorias WHERE id_categoria='+category)=='ACTIVO','ADMIN reactiva categoría')
+            pro.post('servicios','estado_usuario',id=secondid,tipo_usuario='CLIENTE',estado='INACTIVO')
+            ensure(account('usuario_cliente','estado','segundo@netlinks.pa')=='ACTIVO','Profesional no puede desactivar cuentas')
+            admin.post('usuarios','estado_usuario',id=secondid,tipo_usuario='CLIENTE',estado='INACTIVO')
+            ensure(account('usuario_cliente','estado','segundo@netlinks.pa')=='INACTIVO' and 'Ingresa a tu espacio' in second.request('panel')[1],'Desactivar cuenta invalida su sesión abierta')
+            admin.post('usuarios','estado_usuario',id=secondid,tipo_usuario='CLIENTE',estado='ACTIVO')
+            ensure(account('usuario_cliente','estado','segundo@netlinks.pa')=='ACTIVO','ADMIN reactiva la cuenta')
+            admin.post('usuarios','estado_usuario',id='1',tipo_usuario='ADMIN',estado='INACTIVO')
+            ensure(account('usuario_admin','estado','admin@netlinks.pa')=='ACTIVO','ADMIN no puede desactivarse a sí mismo')
+            ensure(guest.request('catalogo',extra='&pagina=2&q=%27%20OR%201%3D1%20--')[0]==200 and admin.request('reportes',extra='&pagina=2')[0]==200,'Paginación con LIMIT/OFFSET ligados y búsqueda con inyección inofensiva')
             ensure(admin.request('reportes')[0]==200 and 'Bitácora' in admin.request('reportes')[1],'Reportes y bitácora con tres actores')
             # Reinstalar no cambia ninguna fila.
             before={t:sql(f'SELECT * FROM {t} ORDER BY 1') for t in TABLES}

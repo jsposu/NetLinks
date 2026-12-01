@@ -66,3 +66,5 @@ Ejecuta en una instalación local de prueba. No hagas pruebas de seguridad en se
 | Migración inválida | Cuenta ADMIN dueña de servicio o staging distinto del original | Detención sin borrar originales ni publicar datos incompletos |
 
 `tests/run.py` comprueba sintaxis PHP/Python, validaciones y comportamiento del instalador con carpetas temporales. `tests/integration.py` levanta MariaDB y PHP aislados y recorre flujos HTTP reales; no usa la base de XAMPP. Con `--browser` añade pruebas Playwright/Chromium de temas, colores, persistencia y móvil, con capturas opcionales. La revisión completa de accesibilidad sigue siendo manual.
+
+`tests/evidencias.py` usa el mismo entorno aislado para generar `security/evidencias/README.md`: el flujo funcional paso a paso y 27 pruebas de seguridad con lo observado en HTTP y en la base. Con `--capturas` añade imágenes tomadas con Chromium; requiere `playwright-core` accesible por `NODE_PATH`, por ejemplo: `NODE_PATH=/ruta/node_modules python3 tests/evidencias.py --capturas`.

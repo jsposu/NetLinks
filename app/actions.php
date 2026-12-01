@@ -214,6 +214,16 @@ function handle_action(): never
                 audit('CATEGORIA', $id ? "Categoría #$id actualizada" : 'Categoría creada');
             });
             flash('Categoría guardada.'); redirect('categorias');
+        case 'estado_categoria':
+            // Baja lógica (D del CRUD): conserva servicios e historial; reactivar la devuelve al catálogo.
+            require_role(['ADMIN']); $id = post_id('id'); $estado = text('estado', 10);
+            if (!in_array($estado, ['ACTIVO','INACTIVO'], true)) throw new DomainException('Estado inválido.');
+            transaction(function () use ($id, $estado) {
+                if (!query('SELECT id_categoria FROM categorias WHERE id_categoria=? FOR UPDATE', [$id])->fetch()) throw new DomainException('Categoría no encontrada.');
+                query('UPDATE categorias SET estado=? WHERE id_categoria=?', [$estado, $id]);
+                audit('CATEGORIA', "Categoría #$id " . ($estado === 'ACTIVO' ? 'reactivada' : 'desactivada'));
+            });
+            flash($estado === 'ACTIVO' ? 'Categoría reactivada.' : 'Categoría desactivada; sus servicios salen del catálogo y se conserva el historial.'); redirect('categorias');
         case 'usuario':
             $u = require_role(['ADMIN']); $id = (int)($_POST['id'] ?? 0);
             $nombre = text('nombre', 80); $apellido = text('apellido', 80); $email = mb_strtolower(text('correo', 190));
@@ -265,6 +275,17 @@ function handle_action(): never
                 audit('ACCESO_USUARIO', "Cuenta {$target['rol']} #$id: $operation");
             });
             flash($operation === 'bloquear' ? 'Usuario bloqueado durante 15 minutos.' : 'Usuario desbloqueado; contador de intentos reiniciado.'); redirect('usuarios');
+        case 'estado_usuario':
+            // Baja lógica de cuentas: la sesión del usuario se invalida en su siguiente petición (user()).
+            $u = require_role(['ADMIN']); $id = post_id('id'); $estado = text('estado', 10);
+            if (!in_array($estado, ['ACTIVO','INACTIVO'], true)) throw new DomainException('Estado inválido.');
+            transaction(function () use ($u, $id, $estado) {
+                $target = target_account(true);
+                if ($estado === 'INACTIVO' && $target['rol'] === 'ADMIN' && $id === (int)$u['id']) throw new DomainException('No puedes desactivar tu propia cuenta.');
+                account_update($target, ['estado'=>$estado]);
+                audit('USUARIO', "Cuenta {$target['rol']} #$id " . ($estado === 'ACTIVO' ? 'reactivada' : 'desactivada'));
+            });
+            flash($estado === 'ACTIVO' ? 'Usuario reactivado.' : 'Usuario desactivado; se conserva su historial.'); redirect('usuarios');
         default: throw new DomainException('Acción desconocida.');
     }
 }

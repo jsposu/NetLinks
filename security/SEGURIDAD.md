@@ -6,7 +6,7 @@ Implementado:
 - Política de contraseña: mínimo 14 caracteres, una mayúscula, una minúscula, un número y un carácter especial que no sea espacio; máximo 72 bytes para bcrypt. Validación en servidor y formularios.
 - Tres claves temporales demo diferentes (cuentas base), documentadas públicamente solo para uso local. El indicador persistente `password_temporal` impide acceder a módulos o ejecutar acciones excepto cambiar la clave y cerrar sesión; el cambio no permite reutilizar la temporal y desactiva el indicador. La reinstalación no reactiva ese indicador ni restablece claves personalizadas.
 - Henry, Paul y Omar son solo contenido de ejemplo: no tienen cuentas, contraseñas ni servicios reservables. Copiar una plantilla solo carga un formulario; publicar exige sesión profesional, CSRF, validaciones y propiedad. Quitar ejemplos modifica únicamente la preferencia de quien realiza la acción, nunca servicios reales.
-- Sentencias preparadas PDO sin emulación; IDs y estados validados.
+- Sentencias preparadas PDO sin emulación en toda consulta; cada valor, incluidos `LIMIT`/`OFFSET`, se liga con su tipo (`bindValue`). IDs y estados validados.
 - Escape de contenido dinámico con `htmlspecialchars` (incluye reseñas y notas).
 - Token CSRF en todos los POST, incluido login y cierre de sesión.
 - Roles y propiedad en cada acción del servidor; no basta con ocultar botones.
@@ -32,4 +32,4 @@ Implementado:
 
 Esta es una base académica para XAMPP local, no un servicio endurecido para Internet. Cambia todas las claves de demostración; no uses root de MySQL en un servidor público. Configura HTTPS, un usuario SQL limitado, copias de seguridad y un DocumentRoot apuntando exclusivamente a `public/`. El bloqueo por cuenta no sustituye límites de solicitudes por IP: un atacante puede provocar bloqueos de cuentas conocidas y los correos inexistentes no tienen contador persistente. Añade protección por IP, verificación de correo, recuperación de contraseña, expiración por inactividad y monitorización. No sirvas `.env`, el PPT ni los scripts por HTTP.
 
-Pruebas y resultados esperados: `tests/PRUEBAS.md`. El bloqueo de archivos depende de que Apache permita `.htaccess` (`AllowOverride`) y tenga `mod_rewrite`; con otro servidor, configura reglas equivalentes.
+Pruebas y resultados esperados: `tests/PRUEBAS.md`. Evidencias generadas: `security/evidencias/README.md`. El bloqueo de archivos depende de que Apache permita `.htaccess` (`AllowOverride`) y tenga `mod_rewrite`; con otro servidor, configura reglas equivalentes.

@@ -18,7 +18,7 @@ $stats = query('SELECT COUNT(*) AS total, AVG(r.calificacion) AS media FROM rese
         <section class="panel"><h2>Acerca de este servicio</h2><p class="pre-wrap"><?= e($s['descripcion']) ?></p><?php if ($manager): ?><a class="button secondary" href="<?= e(url('servicios',['id'=>$id])) ?>">Editar lo que ofrezco <?= icon('arrow') ?></a><?php endif ?></section>
         <section class="panel reviews">
             <h2>Experiencias que cuentan</h2><p class="muted">Reseñas de clientes con atenciones completadas. Se muestran las 30 más recientes.</p>
-            <?php foreach ($reviews as $r): ?><article class="review"><span class="rating"><?= str_repeat('★', (int)$r['calificacion']) . str_repeat('☆', 5-(int)$r['calificacion']) ?></span><p class="pre-wrap"><?= e($r['comentario']) ?></p><small><?= e($r['nombre'] . ' ' . $r['apellido']) ?> · <?= e(date('d/m/Y', strtotime($r['creada_en']))) ?></small></article><?php endforeach ?>
+            <?php foreach ($reviews as $r): ?><article class="review"><span class="rating"><?= e(str_repeat('★', (int)$r['calificacion']) . str_repeat('☆', 5-(int)$r['calificacion'])) ?></span><p class="pre-wrap"><?= e($r['comentario']) ?></p><small><?= e($r['nombre'] . ' ' . $r['apellido']) ?> · <?= e(date('d/m/Y', strtotime($r['creada_en']))) ?></small></article><?php endforeach ?>
             <?php if (!$reviews): ?><p class="muted">Este servicio aún no tiene reseñas. Tu experiencia puede ser la primera.</p><?php endif ?>
         </section>
     </section>
@@ -29,7 +29,7 @@ $stats = query('SELECT COUNT(*) AS total, AVG(r.calificacion) AS media FROM rese
             <?php if ($horarios): ?>
             <form method="post" class="stack">
                 <?= csrf() ?><input type="hidden" name="action" value="reservar">
-                <label>Horario disponible<select name="disponibilidad_id" required><?php foreach ($horarios as $h): ?><option value="<?= $h['id'] ?>"><?= e(date('d/m/Y', strtotime($h['fecha'])) . ' · ' . substr($h['hora_inicio'],0,5) . '–' . substr($h['hora_fin'],0,5) . ' · ' . $h['cupos_disponibles'] . ' cupo(s)') ?></option><?php endforeach ?></select></label>
+                <label>Horario disponible<select name="disponibilidad_id" required><?php foreach ($horarios as $h): ?><option value="<?= e($h['id']) ?>"><?= e(date('d/m/Y', strtotime($h['fecha'])) . ' · ' . substr($h['hora_inicio'],0,5) . '–' . substr($h['hora_fin'],0,5) . ' · ' . $h['cupos_disponibles'] . ' cupo(s)') ?></option><?php endforeach ?></select></label>
                 <label>Cuéntanos qué necesitas <small>(opcional)</small><textarea name="notas" rows="3" maxlength="1000"></textarea></label>
                 <?php if (user() && user()['rol'] === 'CLIENTE'): ?><button>Solicitar atención <?= icon('arrow') ?></button><?php elseif (!user()): ?><a class="button" href="<?= e(url('login')) ?>">Ingresa para solicitar</a><?php else: ?><p class="notice">Solo las cuentas de cliente pueden solicitar atenciones.</p><?php endif ?>
             </form>
