@@ -99,6 +99,9 @@ function ui_icon(string $name, string $class = 'ui-icon'): string
         'sun'=>'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
         'moon'=>'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>',
         'arrow'=>'<path d="M6 18 18 6M8 6h10v10"/>',
+        'bell'=>'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4Z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+        'search'=>'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+        'x'=>'<path d="M6 6l12 12M18 6 6 18"/>',
     ];
     return '<svg class="' . e($class) . '" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . ($paths[$name] ?? $paths['grid']) . '</svg>';
 }

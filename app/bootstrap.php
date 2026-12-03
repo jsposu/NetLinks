@@ -9,6 +9,7 @@ require_once ROOT . '/app/auth.php';
 require_once ROOT . '/app/avatars.php';
 require_once ROOT . '/app/images.php';
 require_once ROOT . '/app/accounts.php';
+require_once ROOT . '/app/notifications.php';
 
 function config(): array
 {

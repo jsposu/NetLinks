@@ -73,7 +73,7 @@ app/
   avatars.php                Validación y almacenamiento de fotos
   professional-templates.php  Ejemplos visuales, sin usuarios reales
 bin/                         Scripts de instalación y administración
-database/schema.sql          Nueve tablas y una vista de consulta
+database/schema.sql          Diez tablas y una vista de consulta
 public/
   index.php / avatar.php     Entrada de la web y entrega de fotos
   assets/css/styles.css      Estilos, colores y diseño adaptable
@@ -100,6 +100,7 @@ La base **`netlinks`** utiliza InnoDB y `utf8mb4`. Las cuentas se guardan en **t
 | `disponibilidad` | `id_disponibilidad` | `id_servicio` → `servicios.id_servicio`. |
 | `solicitudes` | `id_solicitud` | `id_usuario_cliente` → `usuario_cliente.id_usuario_cliente`; `id_disponibilidad` → `disponibilidad.id_disponibilidad`. |
 | `resenas` | `id_resena` | `id_solicitud` → `solicitudes.id_solicitud`, único. |
+| `notificaciones` | `id_notificacion` | Igual que `bitacora`: exactamente una de las tres llaves de cuenta indica el destinatario del aviso. |
 | `bitacora` | `id_bitacora` | Una de `id_usuario_admin`, `id_usuario_profesional` o `id_usuario_cliente` apunta a la tabla del mismo nombre; las tres quedan vacías en acciones del sistema. |
 
 En resumen: **un profesional publica servicios → cada servicio ofrece horarios → un cliente solicita un horario → una atención completada puede recibir una reseña**. Cada solicitud es un **ticket numerado** por horario; el profesional gestiona sus tickets y cupos, responde reseñas, y ADMIN puede ocultarlas o mostrarlas. La reserva descuenta el cupo dentro de una transacción para evitar sobrecupos; cancelar devuelve ese cupo una sola vez.

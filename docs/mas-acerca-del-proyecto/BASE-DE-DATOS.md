@@ -4,7 +4,7 @@
 
 ## Tres tablas de cuentas independientes
 
-El modelo actual tiene **nueve tablas físicas activas**:
+El modelo actual tiene **diez tablas físicas activas** (la décima, `notificaciones`, guarda los avisos dentro de la plataforma):
 
 1. `usuario_admin`, con PK `id_usuario_admin`.
 2. `usuario_profesional`, con PK `id_usuario_profesional`.
@@ -95,6 +95,10 @@ PENDIENTE ──→ ACEPTADA ──→ COMPLETADA
 El profesional propietario y ADMIN gestionan los estados; el cliente solo cancela sus propias atenciones pendientes/aceptadas. Cancelar devuelve un cupo **una sola vez**. Una atención completada no se vuelve a abrir.
 
 Solo el cliente de una solicitud completada puede reseñar. La base impone `UNIQUE(id_solicitud)` y calificación entre 1 y 5. `resenas.visible` permite que ADMIN oculte o vuelva a mostrar una reseña (baja lógica: no cuenta en el promedio ni se muestra, pero se conserva). `respuesta` y `respondida_en` guardan la respuesta pública del profesional dueño del servicio.
+
+### Notificaciones
+
+`notificaciones` pertenece a exactamente una cuenta (`id_usuario_admin`, `id_usuario_profesional` o `id_usuario_cliente`, con `CHECK`). Guarda tipo, título, mensaje, la página de destino y su ID, y si fue leída. `clave` (única) evita duplicar recordatorios aunque varias peticiones los generen a la vez (`INSERT IGNORE`). `usuario_profesional.preferencias_notificacion` guarda en JSON las preferencias del profesional (recordatorio y anticipación, incluir pendientes, avisos de nuevas solicitudes y cancelaciones), editables por él mismo o por ADMIN. Al cambiar el tipo de una cuenta, sus avisos se mueven junto con la bitácora.
 
 ### Tickets
 

@@ -10,7 +10,7 @@ if ($temporary) {
     if ($me) $groups['Mi actividad'] = [['panel','Mi espacio','home',[]], ['solicitudes', $me['rol'] === 'CLIENTE' ? 'Mis solicitudes' : 'Solicitudes','inbox',[]]];
     if ($me && $me['rol'] === 'PROFESIONAL') $groups['Mi trabajo'] = [['servicios','Mis servicios','briefcase',[]], ['horarios','Horarios','clock',[]], ['servicios','Nuevo servicio','plus',['nuevo'=>1]]];
     if ($me && $me['rol'] === 'ADMIN') $groups['Administración'] = [['servicios','Servicios','grid',[]], ['usuarios','Gestión de Usuarios','users',[]], ['categorias','Categorías','tag',[]], ['resenas','Reseñas','star',[]], ['reportes','Reportes','chart',[]]];
-    $groups['Cuenta'] = $me ? [['ajustes','Apariencia','palette',[]]] : [['login','Ingresar','login',[]], ['registro','Crear cuenta','user-plus',[]], ['ajustes','Apariencia','palette',[]]];
+    $groups['Cuenta'] = $me ? [['notificaciones','Notificaciones','bell',[]], ['ajustes','Apariencia','palette',[]]] : [['login','Ingresar','login',[]], ['registro','Crear cuenta','user-plus',[]], ['ajustes','Apariencia','palette',[]]];
 }
 // Elemento activo: tickets pertenece a Horarios; "Nuevo servicio" solo con ?nuevo.
 $isNew = $page === 'servicios' && isset($_GET['nuevo']);
@@ -24,6 +24,26 @@ $roleNames = ['ADMIN'=>'Administrador','PROFESIONAL'=>'Profesional','CLIENTE'=>'
 $useSidebar = $me && in_array($me['rol'], ['ADMIN','PROFESIONAL'], true);
 $topLinks = [];
 foreach ($groups as $section=>$items) foreach ($items as $item) if ($section !== 'Cuenta' || $temporary) $topLinks[] = $item;
+// Campana: genera recordatorios pendientes y muestra los últimos avisos.
+if ($me && !$temporary) generate_reminders($me);
+$unread = $me && !$temporary ? unread_count($me) : 0;
+$bell = function () use ($me, $temporary, $unread, $page): string {
+    if (!$me || $temporary) return '';
+    ob_start(); ?>
+    <details class="notif" data-notif>
+        <summary class="side-icon-button notif-button" aria-label="Notificaciones<?= $unread ? ' (' . $unread . ' sin leer)' : '' ?>" title="Notificaciones"><?= ui_icon('bell') ?><span class="notif-count" data-notif-count <?= $unread ? '' : 'hidden' ?>><?= $unread > 99 ? '99+' : e($unread) ?></span></summary>
+        <div class="notif-panel">
+            <div class="notif-head"><strong>Notificaciones</strong>
+                <form method="post"><?= csrf() ?><input type="hidden" name="action" value="leer_notificaciones"><input type="hidden" name="volver" value="<?= e($page) ?>"><input type="hidden" name="volver_id" value="<?= e(max(0, (int)($_GET['id'] ?? 0))) ?>"><button class="text-button">Marcar leídas</button></form>
+            </div>
+            <div data-notif-list><?= notification_items(latest_notifications($me)) ?></div>
+            <a class="notif-all" href="<?= e(url('notificaciones')) ?>">Ver todas<?= $me['rol'] === 'PROFESIONAL' ? ' y preferencias' : '' ?> →</a>
+        </div>
+    </details>
+<?php return ob_get_clean();
+};
+$search = is_string($_GET['q'] ?? null) ? mb_substr($_GET['q'], 0, 120) : '';
+$searchBox = '<form class="top-search" method="get" action="index.php" role="search"><input type="hidden" name="page" value="catalogo"><label class="sr-only" for="busqueda-global">Buscar servicios</label>' . ui_icon('search') . '<input id="busqueda-global" name="q" maxlength="120" placeholder="Buscar servicios o profesionales" value="' . e($search) . '"></form>';
 $themeSwitch = function (bool $withLabel) use ($counterpart, $page, $initialAppearance): string {
     ob_start(); ?>
             <form method="post" class="theme-switch-form" data-theme-switch data-pairs="<?= e(json_encode(THEME_PAIRS)) ?>">
@@ -65,6 +85,7 @@ $themeSwitch = function (bool $withLabel) use ($counterpart, $page, $initialAppe
             <?php foreach ($topLinks as $item): ?><a class="top-link" href="<?= e(url($item[0], $item[3])) ?>" <?= $active($item) ? 'aria-current="page"' : '' ?>><?= ui_icon($item[2]) ?><span><?= e($item[1]) ?></span></a><?php endforeach ?>
         </nav>
         <div class="top-account">
+            <?= $bell() ?>
             <?= $themeSwitch(false) ?>
             <?php if (!$temporary): ?><a class="side-icon-button" href="<?= e(url('ajustes')) ?>" aria-label="Apariencia" title="Apariencia" <?= $page === 'ajustes' ? 'aria-current="page"' : '' ?>><?= ui_icon('palette') ?></a><?php endif ?>
             <?php if ($me): ?>
@@ -110,15 +131,19 @@ $themeSwitch = function (bool $withLabel) use ($counterpart, $page, $initialAppe
 <header class="topbar">
     <button type="button" class="side-toggle" data-sidebar-toggle aria-controls="sidebar" aria-expanded="<?= $sidebar === 'expanded' ? 'true' : 'false' ?>" aria-label="<?= $sidebar === 'expanded' ? 'Contraer menú' : 'Expandir menú' ?>" title="<?= $sidebar === 'expanded' ? 'Contraer menú' : 'Expandir menú' ?>"><?= ui_icon('panel') ?></button>
     <span class="topbar-title"><?= e($title) ?></span>
+    <?php if (!$temporary): ?><?= $searchBox ?><?php endif ?>
+    <div class="topbar-actions">
     <?php if ($me && !$temporary && $me['rol'] === 'PROFESIONAL'): ?>
     <a class="button small new-service-link" href="<?= e(url('servicios', ['nuevo'=>1])) ?>" aria-label="Nuevo servicio"><?= icon('plus') ?><span>Nuevo servicio</span></a>
     <?php endif ?>
+    <?= $bell() ?>
+    </div>
 </header>
 <?php endif ?>
 <div class="content-area">
 <main id="contenido" class="shell main">
 <?php if (isset($_SESSION['flash'])): [$message, $type] = $_SESSION['flash']; unset($_SESSION['flash']); ?>
-    <div role="alert" class="notice <?= e($type) ?>"><?= e($message) ?></div>
+    <div class="toast <?= e($type) ?>" role="<?= $type === 'error' ? 'alert' : 'status' ?>" data-toast><span><?= e($message) ?></span><button type="button" class="toast-close" aria-label="Cerrar aviso" data-toast-close><?= ui_icon('x') ?></button></div>
 <?php endif ?>
 <?= $content ?>
 </main>

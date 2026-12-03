@@ -15,6 +15,7 @@ $pages = [
     'horarios'=>['Horarios y cupos', ['ADMIN','PROFESIONAL']],
     'tickets'=>['Tickets del horario', ['ADMIN','PROFESIONAL']],
     'resenas'=>['Reseñas', ['ADMIN']],
+    'notificaciones'=>['Notificaciones', ['ADMIN','PROFESIONAL','CLIENTE']],
     'usuarios'=>['Gestión de Usuarios', ['ADMIN']], 'categorias'=>['Categorías', ['ADMIN']],
     'reportes'=>['Reportes y bitácora', ['ADMIN']],
 ];

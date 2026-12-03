@@ -11,6 +11,16 @@
 5. Mi espacio avisa de cada servicio activo sin horarios próximos, porque nadie puede solicitarlo.
 6. **Tickets**: en Horarios, cada horario muestra su ocupación y un botón **Tickets**. Ahí cada solicitud aparece como un ticket numerado (#1, #2…) con acciones Aceptar, Atendido, No asistió y Cancelar; también se ajustan los cupos, se cierra o se reabre el horario. Los cupos libres y los tickets cancelados se listan aparte.
 
+## Notificaciones
+
+La campana de la barra superior muestra los avisos sin leer y se actualiza cada minuto (`public/notifications.php`); los avisos nuevos aparecen también como mensaje flotante.
+
+- **Cliente**: cuando el profesional acepta, marca atendida, cancela o marca "No asistió" su cita, y cuando responde su reseña.
+- **Profesional**: recordatorio de citas próximas (15 min a 1 día antes, opcionalmente también las pendientes), nuevas solicitudes y cancelaciones del cliente. Se configura en **Notificaciones → Preferencias**; ADMIN puede ajustarlo desde **Gestión de Usuarios** al editar al profesional.
+- **ADMIN**: nuevas cuentas profesionales pendientes de aprobación.
+
+Sin tareas programadas en XAMPP, los recordatorios se generan al navegar y en la consulta periódica de la campana; no se envían correos.
+
 ## Reseñas
 
 - El cliente reseña una atención **Atendida**.

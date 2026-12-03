@@ -34,3 +34,54 @@ if (category && newCategory) {
     input.required = newCategory.open;
   });
 }
+
+// Avisos flotantes: los de éxito se ocultan solos; todos se pueden cerrar.
+function showToast(message, type = 'success') {
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.setAttribute('role', 'status');
+  toast.dataset.toast = '';
+  const text = document.createElement('span');
+  text.textContent = message;
+  const close = document.createElement('button');
+  close.type = 'button'; close.className = 'toast-close'; close.setAttribute('aria-label', 'Cerrar aviso'); close.textContent = '×';
+  toast.append(text, close);
+  document.body.append(toast);
+  bindToast(toast);
+}
+function bindToast(toast) {
+  const hide = () => toast.remove();
+  toast.querySelector('.toast-close')?.addEventListener('click', hide);
+  if (!toast.classList.contains('error')) setTimeout(hide, 6000);
+}
+document.querySelectorAll('[data-toast]').forEach(bindToast);
+
+// Campana: se cierra al hacer clic fuera o con Escape, y se actualiza cada minuto.
+document.querySelectorAll('[data-notif]').forEach(menu => {
+  document.addEventListener('click', event => { if (menu.open && !menu.contains(event.target)) menu.open = false; });
+  menu.addEventListener('keydown', event => { if (event.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
+});
+const bells = document.querySelectorAll('[data-notif]');
+if (bells.length) {
+  let latest = null;
+  const refresh = async () => {
+    if (document.hidden) return;
+    try {
+      const response = await fetch('notifications.php', { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) return;
+      const data = await response.json();
+      bells.forEach(menu => {
+        const count = menu.querySelector('[data-notif-count]');
+        count.hidden = data.unread === 0;
+        count.textContent = data.unread > 99 ? '99+' : String(data.unread);
+        menu.querySelector('summary').setAttribute('aria-label', 'Notificaciones' + (data.unread ? ` (${data.unread} sin leer)` : ''));
+        if (!menu.open) menu.querySelector('[data-notif-list]').innerHTML = data.html;
+      });
+      if (latest !== null && data.latest > latest && data.title) showToast(data.title, 'info');
+      latest = data.latest;
+    } catch { /* Sin conexión: se reintenta en el siguiente ciclo. */ }
+  };
+  refresh();
+  setInterval(refresh, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+}

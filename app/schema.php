@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const SCHEMA_TABLES = ['usuario_admin','usuario_profesional','usuario_cliente','categorias','servicios','disponibilidad','solicitudes','resenas','bitacora'];
+const SCHEMA_TABLES = ['usuario_admin','usuario_profesional','usuario_cliente','categorias','servicios','disponibilidad','solicitudes','resenas','bitacora','notificaciones'];
 const LEGACY_TABLES = ['roles','usuarios','categorias','servicios','disponibilidad','solicitudes','resenas','bitacora'];
 
 function schema_exists(PDO $pdo, string $table): bool
@@ -74,7 +74,7 @@ function check_staging(PDO $pdo, array $expected): bool
     foreach ($expected as $table=>$rows) if ((int)$pdo->query("SELECT COUNT(*) FROM `migracion_v2_$table`")->fetchColumn() > 0) $hasData = true;
     if (!$hasData) return false;
     foreach ($expected as $table=>$rows) {
-        $pk = str_starts_with($table,'usuario_') ? 'id_'.$table : ['categorias'=>'id_categoria','servicios'=>'id_servicio','disponibilidad'=>'id_disponibilidad','solicitudes'=>'id_solicitud','resenas'=>'id_resena','bitacora'=>'id_bitacora'][$table];
+        $pk = str_starts_with($table,'usuario_') ? 'id_'.$table : ['categorias'=>'id_categoria','servicios'=>'id_servicio','disponibilidad'=>'id_disponibilidad','solicitudes'=>'id_solicitud','resenas'=>'id_resena','bitacora'=>'id_bitacora','notificaciones'=>'id_notificacion'][$table];
         $actual = [];
         foreach ($pdo->query("SELECT * FROM `migracion_v2_$table`")->fetchAll() as $row) $actual[$row[$pk]] = $row;
         if (count($actual) !== count($rows)) throw new RuntimeException('Hay una migración temporal incompleta o distinta. Conserva el respaldo y revisa migracion_v2_*; los originales siguen intactos.');
@@ -180,6 +180,7 @@ function upgrade_schema(PDO $pdo): void
         } catch (Throwable $ex) { $pdo->rollBack(); throw $ex; }
         $pdo->exec('ALTER TABLE solicitudes ADD UNIQUE KEY ticket_unico (id_disponibilidad, numero_ticket)');
     }
+    if (!schema_column($pdo, 'usuario_profesional', 'preferencias_notificacion')) $pdo->exec('ALTER TABLE usuario_profesional ADD COLUMN preferencias_notificacion VARCHAR(500) NULL AFTER estado');
     if (!schema_column($pdo, 'resenas', 'visible')) $pdo->exec('ALTER TABLE resenas ADD COLUMN visible TINYINT(1) NOT NULL DEFAULT 1 AFTER comentario');
     if (!schema_column($pdo, 'resenas', 'respuesta')) $pdo->exec('ALTER TABLE resenas ADD COLUMN respuesta VARCHAR(1000) NULL AFTER visible');
     if (!schema_column($pdo, 'resenas', 'respondida_en')) $pdo->exec('ALTER TABLE resenas ADD COLUMN respondida_en DATETIME NULL AFTER respuesta');

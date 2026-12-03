@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS `usuario_profesional` (
  intentos_fallidos TINYINT UNSIGNED NOT NULL DEFAULT 0,
  bloqueado_hasta DATETIME NULL,
  estado ENUM('ACTIVO','INACTIVO') NOT NULL DEFAULT 'ACTIVO',
+ preferencias_notificacion VARCHAR(500) NULL,
  creada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -130,6 +131,29 @@ CREATE TABLE IF NOT EXISTS `bitacora` (
  FOREIGN KEY (id_usuario_cliente) REFERENCES `usuario_cliente`(id_usuario_cliente),
  CHECK ((id_usuario_admin IS NOT NULL) + (id_usuario_profesional IS NOT NULL) + (id_usuario_cliente IS NOT NULL) <= 1),
  INDEX idx_bitacora_fecha (fecha)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Avisos por cuenta: exactamente uno de los tres actores. `clave` evita duplicar recordatorios.
+CREATE TABLE IF NOT EXISTS `notificaciones` (
+ id_notificacion BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ id_usuario_admin INT UNSIGNED NULL,
+ id_usuario_profesional INT UNSIGNED NULL,
+ id_usuario_cliente INT UNSIGNED NULL,
+ tipo VARCHAR(30) NOT NULL,
+ titulo VARCHAR(120) NOT NULL,
+ mensaje VARCHAR(255) NOT NULL DEFAULT '',
+ pagina VARCHAR(30) NOT NULL DEFAULT 'panel',
+ id_referencia INT UNSIGNED NULL,
+ clave VARCHAR(80) NULL UNIQUE,
+ leida TINYINT(1) NOT NULL DEFAULT 0,
+ creada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY (id_usuario_admin) REFERENCES `usuario_admin`(id_usuario_admin),
+ FOREIGN KEY (id_usuario_profesional) REFERENCES `usuario_profesional`(id_usuario_profesional),
+ FOREIGN KEY (id_usuario_cliente) REFERENCES `usuario_cliente`(id_usuario_cliente),
+ CHECK ((id_usuario_admin IS NOT NULL) + (id_usuario_profesional IS NOT NULL) + (id_usuario_cliente IS NOT NULL) = 1),
+ INDEX idx_notif_admin (id_usuario_admin, leida),
+ INDEX idx_notif_profesional (id_usuario_profesional, leida),
+ INDEX idx_notif_cliente (id_usuario_cliente, leida)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Solo lectura: no almacena cuentas ni recibe escrituras/FK.

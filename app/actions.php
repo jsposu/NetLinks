@@ -33,6 +33,9 @@ function handle_action(): never
             account_lock(fn() => transaction(function () use ($nombre, $apellido, $email, $password, $role) {
                 $created = account_insert($role, ['nombre'=>$nombre,'apellido'=>$apellido,'correo'=>$email,'password_hash'=>password_hash($password,PASSWORD_DEFAULT),'aprobacion'=>$role === 'PROFESIONAL' ? 'PENDIENTE' : 'APROBADA']);
                 audit('REGISTRO', $role === 'PROFESIONAL' ? 'Cuenta profesional creada pendiente de aprobación' : 'Cuenta cliente creada', $created);
+                if ($role === 'PROFESIONAL') foreach (query("SELECT id_usuario_admin FROM usuario_admin WHERE estado='ACTIVO'")->fetchAll() as $admin) {
+                    notify('ADMIN', (int)$admin['id_usuario_admin'], 'CUENTA', 'Profesional pendiente de aprobación', $nombre . ' ' . $apellido . ' · ' . $email, 'usuarios');
+                }
             }));
             flash($role === 'PROFESIONAL' ? 'Solicitud de cuenta profesional enviada. Un administrador debe aprobarla antes de que puedas iniciar sesión.' : 'Cuenta creada. Ya puedes iniciar sesión.');
             redirect('login');
@@ -227,6 +230,10 @@ function handle_action(): never
                 $ticket = (int)query('SELECT COALESCE(MAX(numero_ticket),0)+1 FROM solicitudes WHERE id_disponibilidad=?', [$id])->fetchColumn();
                 query('INSERT INTO solicitudes (id_usuario_cliente, id_disponibilidad, numero_ticket, notas) VALUES (?, ?, ?, ?)', [$u['id'], $id, $ticket, $notas]);
                 audit('SOLICITUD', 'Solicitud #' . db()->lastInsertId() . " creada (ticket #$ticket)");
+                $info = query('SELECT s.titulo, s.id_usuario_profesional, d.fecha, d.hora_inicio FROM disponibilidad d JOIN servicios s ON s.id_servicio=d.id_servicio WHERE d.id_disponibilidad=?', [$id])->fetch();
+                if (professional_prefs((int)$info['id_usuario_profesional'])['nueva_solicitud']) {
+                    notify('PROFESIONAL', (int)$info['id_usuario_profesional'], 'SOLICITUD', 'Nueva solicitud: ' . $info['titulo'], 'Ticket #' . $ticket . ' · ' . $u['nombre'] . ' ' . $u['apellido'] . ' · ' . date('d/m/Y', strtotime($info['fecha'])) . ' ' . substr($info['hora_inicio'], 0, 5), 'tickets', $id);
+                }
                 return $ticket;
             });
             flash('¡Solicitud enviada! Tu ticket es el #' . $ticket . '. El profesional confirmará tu atención.'); redirect('solicitudes');
@@ -249,6 +256,7 @@ function handle_action(): never
                 query('UPDATE solicitudes SET estado=? WHERE id_solicitud=?', [$estado, $id]);
                 if ($estado === 'CANCELADA') query('UPDATE disponibilidad SET cupos_disponibles=cupos_disponibles+1 WHERE id_disponibilidad=? AND cupos_disponibles<cupos_total', [$s['id_disponibilidad']]);
                 audit('ESTADO_SOLICITUD', "Solicitud #$id: $estado");
+                notify_request_change($id, $estado, $u);
                 return (int)$s['id_disponibilidad'];
             });
             flash('Ticket actualizado: ' . mb_strtolower(state_label($estado)) . '.');
@@ -281,10 +289,40 @@ function handle_action(): never
                 if (!$r || (int)$r['id_usuario_profesional'] !== (int)$u['id']) throw new DomainException('Solo puedes responder reseñas de tus servicios.');
                 query('UPDATE resenas SET respuesta=?, respondida_en=? WHERE id_resena=?', [$reply === '' ? null : $reply, $reply === '' ? null : date('Y-m-d H:i:s'), $id]);
                 audit('RESENA', "Respuesta a reseña #$id " . ($reply === '' ? 'eliminada' : 'guardada'));
+                if ($reply !== '') {
+                    $client = query('SELECT so.id_usuario_cliente, se.titulo FROM resenas r JOIN solicitudes so ON so.id_solicitud=r.id_solicitud JOIN disponibilidad d ON d.id_disponibilidad=so.id_disponibilidad JOIN servicios se ON se.id_servicio=d.id_servicio WHERE r.id_resena=?', [$id])->fetch();
+                    notify('CLIENTE', (int)$client['id_usuario_cliente'], 'RESENA', 'Respondieron tu reseña: ' . $client['titulo'], mb_strimwidth($reply, 0, 120, '…'), 'detalle', (int)$r['id_servicio'], 'respuesta:' . $id . ':' . time());
+                }
                 return (int)$r['id_servicio'];
             });
             flash($reply === '' ? 'Respuesta eliminada.' : 'Respuesta publicada.');
             redirect(($_POST['volver'] ?? '') === 'detalle' ? 'detalle' : 'solicitudes', ($_POST['volver'] ?? '') === 'detalle' ? ['id'=>$service] : []);
+        case 'abrir_notificacion':
+            $u = require_role(); $id = post_id('id');
+            $n = query('SELECT * FROM notificaciones WHERE id_notificacion=? AND ' . account_pk($u['rol']) . '=?', [$id, (int)$u['id']])->fetch();
+            if (!$n) throw new DomainException('Notificación no encontrada.');
+            query('UPDATE notificaciones SET leida=1 WHERE id_notificacion=?', [$id]);
+            global $pages;
+            redirect(isset($pages[$n['pagina']]) ? $n['pagina'] : 'panel', $n['id_referencia'] ? ['id'=>(int)$n['id_referencia']] : []);
+        case 'leer_notificaciones':
+            $u = require_role();
+            query('UPDATE notificaciones SET leida=1 WHERE ' . account_pk($u['rol']) . '=? AND leida=0', [(int)$u['id']]);
+            global $pages;
+            $back = text('volver', 30, false); $backId = (int)text('volver_id', 10, false);
+            redirect(isset($pages[$back]) ? $back : 'notificaciones', isset($pages[$back]) && $backId > 0 ? ['id'=>$backId] : []);
+        case 'preferencias_notificacion':
+            // El profesional edita las suyas; ADMIN puede editar las de cualquier profesional.
+            $u = require_role(['PROFESIONAL','ADMIN']);
+            $target = $u['rol'] === 'ADMIN' ? post_id('id_usuario_profesional') : (int)$u['id'];
+            $prefs = validate_notification_prefs($_POST);
+            transaction(function () use ($target, $prefs) {
+                if (!account_find('PROFESIONAL', $target, true)) throw new DomainException('Profesional no encontrado.');
+                query('UPDATE usuario_profesional SET preferencias_notificacion=? WHERE id_usuario_profesional=?', [json_encode($prefs, JSON_THROW_ON_ERROR), $target]);
+                audit('NOTIFICACIONES', "Preferencias de avisos del profesional #$target actualizadas");
+            });
+            flash('Preferencias de notificación guardadas.');
+            if ($u['rol'] === 'ADMIN') redirect('usuarios', ['id'=>$target, 'tipo'=>'PROFESIONAL']);
+            redirect('notificaciones');
         case 'categoria':
             require_role(['ADMIN']); $id = (int)($_POST['id'] ?? 0);
             $nombre = text('nombre', 80); $descripcion = text('descripcion', 255, false); $estado = text('estado', 10);
@@ -329,6 +367,7 @@ function handle_action(): never
                         $new = account_insert($role, array_replace(array_intersect_key($old,array_flip(ACCOUNT_FIELDS)), $values), null, $old);
                         $from = account_pk($old['rol']); $to = account_pk($role); $table = account_table($old['rol']);
                         query("UPDATE bitacora SET $from=NULL, $to=? WHERE $from=?", [$new['id'],$id]);
+                        query("UPDATE notificaciones SET $from=NULL, $to=? WHERE $from=?", [$new['id'],$id]);
                         query("DELETE FROM $table WHERE $from=?", [$id]);
                     } else account_update($old,$values);
                 } else account_insert($role, $values + ['password_hash'=>password_hash($password,PASSWORD_DEFAULT),'aprobacion'=>$role === 'PROFESIONAL' ? ($approval ?: 'APROBADA') : 'APROBADA']);

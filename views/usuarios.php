@@ -45,6 +45,10 @@ $counts = query("SELECT COUNT(*) AS total, COALESCE(SUM(u.rol='PROFESIONAL' AND 
             <form method="post"><?= csrf() ?><input type="hidden" name="action" value="acceso_usuario"><input type="hidden" name="id" value="<?= e($id) ?>"><input type="hidden" name="tipo_usuario" value="<?= e($type) ?>"><input type="hidden" name="operacion" value="desbloquear"><button class="secondary small">Desbloquear / reiniciar intentos</button></form>
             <?php if ($type !== 'ADMIN' || $id !== (int)$admin['id']): ?><form method="post" data-confirm="¿Bloquear el acceso de esta cuenta durante 15 minutos?"><?= csrf() ?><input type="hidden" name="action" value="acceso_usuario"><input type="hidden" name="id" value="<?= e($id) ?>"><input type="hidden" name="tipo_usuario" value="<?= e($type) ?>"><input type="hidden" name="operacion" value="bloquear"><button class="secondary small">Bloquear 15 minutos</button></form><?php endif ?>
         </div>
+        <?php if ($type === 'PROFESIONAL'): $prefs = notification_prefs($edit); $prefsFor = $id; ?>
+        <hr><h3>Notificaciones del profesional</h3>
+        <?php require ROOT . '/views/partials/notification-prefs.php'; ?>
+        <?php endif ?>
         <?php endif ?>
     </section>
     <section class="panel">
