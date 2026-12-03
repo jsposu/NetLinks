@@ -84,7 +84,9 @@ móvil/tablet/escritorio. Se generan capturas `tema-<nombre>.png`.
 
 ## Menú lateral
 
-La navegación es un menú lateral fijo (248 px) agrupado en secciones: Explorar, Mi actividad, Mi trabajo (profesional), Administración (solo ADMIN) y Cuenta. Al pie están la tarjeta del usuario (enlaza a Mi perfil), el interruptor claro/oscuro y Cerrar sesión.
+**Clientes y visitantes** usan una barra superior simple: marca y botones arriba a la izquierda (Explorar, Mi espacio, Mis solicitudes) y, a la derecha, el interruptor claro/oscuro, Apariencia, la foto de perfil y Cerrar sesión (o Ingresar / Crear cuenta). En móvil los botones pasan a una segunda fila de iconos.
+
+**Administradores y profesionales**, que tienen más funciones, usan un menú lateral fijo (248 px) agrupado en secciones: Explorar, Mi actividad, Mi trabajo (profesional), Administración (solo ADMIN) y Cuenta. Al pie están la tarjeta del usuario (enlaza a Mi perfil), el interruptor claro/oscuro y Cerrar sesión.
 
 - **Marco con contraste** (predeterminado): menú y barra superior comparten un color oscuro (`--shell`, azul marino teñido con el acento) y el contenido va en un panel redondeado. En modo oscuro el marco es más oscuro que el contenido. En **Ajustes → Menú** se elige el estilo **Plano** (`data-frame="plain"`), guardado en la cookie `netlinks-frame`.
 - **Contraer/expandir**: el botón de la barra superior alterna `data-sidebar="collapsed"` (72 px, solo iconos con `title`). El estado se guarda en la cookie `netlinks-sidebar` y PHP lo escribe en `<html>` desde el primer render, sin parpadeo.

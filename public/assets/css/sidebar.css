@@ -165,3 +165,34 @@ body { display: block; min-height: 100vh; }
 .frame-sample.plain { background: var(--superficie); }
 .frame-sample.plain span:first-child { background: var(--soft); }
 .frame-sample.plain span:last-child { border: 1px solid var(--line); }
+
+/* ---------- Barra superior simple (cliente y visitante) ---------- */
+:root[data-layout="top"] { --side-w: 0px; }
+:root[data-layout="top"] body { background: var(--bg); }
+:root[data-layout="top"] .app-main { margin-left: 0; }
+:root[data-layout="top"] .content-area { margin: 0; border-radius: 0; }
+.top-nav { position: sticky; top: 0; z-index: 20; background: var(--superficie); border-bottom: 1px solid var(--line); }
+.top-nav-inner { display: flex; align-items: center; gap: 22px; min-height: 64px; }
+.top-nav .top-brand { padding: 0; justify-content: flex-start; flex-shrink: 0; }
+.top-links { display: flex; align-items: center; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.top-link { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; color: var(--muted); font-size: 14px; font-weight: 550; white-space: nowrap; }
+.top-link .ui-icon { width: 18px; height: 18px; opacity: .85; }
+.top-link:hover { background: var(--soft); color: var(--wine); text-decoration: none; }
+.top-link[aria-current="page"] { background: var(--soft); color: var(--primary); }
+.top-account { display: flex; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0; }
+.top-account form { margin: 0; }
+.top-account .side-icon-button[aria-current="page"] { background: var(--soft); color: var(--primary); }
+.top-avatar { display: inline-flex; border-radius: 50%; }
+.top-avatar:hover { text-decoration: none; box-shadow: 0 0 0 2px var(--line); }
+.top-login { padding: 8px 10px; font-size: 14px; font-weight: 550; color: var(--wine); }
+.top-nav :focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 55%, transparent); }
+@media (max-width: 760px) {
+  .top-nav-inner { flex-wrap: wrap; gap: 6px 12px; min-height: 0; padding-top: 10px; padding-bottom: 8px; }
+  .top-links { order: 3; width: 100%; }
+  .top-link { padding: 8px 10px; }
+}
+@media (max-width: 460px) {
+  .top-link span { display: none; }
+  .top-link { padding: 9px 12px; }
+  .top-login { display: none; }
+}

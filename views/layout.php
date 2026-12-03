@@ -20,9 +20,23 @@ $sidebar = ($_COOKIE['netlinks-sidebar'] ?? '') === 'collapsed' ? 'collapsed' : 
 $frame = ($_COOKIE['netlinks-frame'] ?? '') === 'plain' ? 'plain' : 'contrast';
 $counterpart = theme_counterpart($initialAppearance);
 $roleNames = ['ADMIN'=>'Administrador','PROFESIONAL'=>'Profesional','CLIENTE'=>'Cliente'];
+// Admin y profesional (más funciones) usan el menú lateral; cliente y visitante, la barra superior simple.
+$useSidebar = $me && in_array($me['rol'], ['ADMIN','PROFESIONAL'], true);
+$topLinks = [];
+foreach ($groups as $section=>$items) foreach ($items as $item) if ($section !== 'Cuenta' || $temporary) $topLinks[] = $item;
+$themeSwitch = function (bool $withLabel) use ($counterpart, $page, $initialAppearance): string {
+    ob_start(); ?>
+            <form method="post" class="theme-switch-form" data-theme-switch data-pairs="<?= e(json_encode(THEME_PAIRS)) ?>">
+                <?= csrf() ?><input type="hidden" name="action" value="apariencia"><input type="hidden" name="preset" value="<?= e($counterpart) ?>"><input type="hidden" name="volver" value="<?= e($page) ?>"><input type="hidden" name="volver_id" value="<?= e(max(0, (int)($_GET['id'] ?? 0))) ?>">
+                <button type="submit" class="theme-switch" role="switch" aria-checked="<?= theme_mode($initialAppearance) === 'dark' ? 'true' : 'false' ?>" aria-label="Modo oscuro" title="Cambiar entre claro y oscuro">
+                    <span class="switch-track" aria-hidden="true"><span class="switch-thumb"><?= ui_icon('sun', 'ui-icon sun') ?><?= ui_icon('moon', 'ui-icon moon') ?></span></span><?php if ($withLabel): ?><span class="side-label switch-text">Modo oscuro</span><?php endif ?>
+                </button>
+            </form>
+<?php return ob_get_clean();
+};
 ?>
 <!doctype html>
-<html lang="es" data-theme="<?= e($initialAppearance['preset']) ?>" data-mode="<?= e(theme_mode($initialAppearance)) ?>" data-default-theme="<?= e(DEFAULT_THEME) ?>" data-legacy-themes="<?= e(json_encode(LEGACY_THEMES)) ?>" data-user="<?= (int)($me['id'] ?? 0) ?>" data-appearance="<?= e(json_encode($initialAppearance)) ?>" data-presets="<?= e(json_encode(theme_presets())) ?>" data-sidebar="<?= e($sidebar) ?>" data-frame="<?= e($frame) ?>">
+<html lang="es" data-theme="<?= e($initialAppearance['preset']) ?>" data-mode="<?= e(theme_mode($initialAppearance)) ?>" data-default-theme="<?= e(DEFAULT_THEME) ?>" data-legacy-themes="<?= e(json_encode(LEGACY_THEMES)) ?>" data-user="<?= (int)($me['id'] ?? 0) ?>" data-appearance="<?= e(json_encode($initialAppearance)) ?>" data-presets="<?= e(json_encode(theme_presets())) ?>" data-layout="<?= $useSidebar ? 'sidebar' : 'top' ?>" data-sidebar="<?= e($sidebar) ?>" data-frame="<?= e($frame) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -43,6 +57,28 @@ $roleNames = ['ADMIN'=>'Administrador','PROFESIONAL'=>'Profesional','CLIENTE'=>'
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
+<?php if (!$useSidebar): ?>
+<header class="top-nav">
+    <div class="shell top-nav-inner">
+        <a class="side-brand top-brand" href="<?= e(url()) ?>" aria-label="NetLinks, inicio"><span class="side-logo"><?= ui_icon('arrow') ?></span><span>NetLinks</span></a>
+        <nav class="top-links" aria-label="Principal">
+            <?php foreach ($topLinks as $item): ?><a class="top-link" href="<?= e(url($item[0], $item[3])) ?>" <?= $active($item) ? 'aria-current="page"' : '' ?>><?= ui_icon($item[2]) ?><span><?= e($item[1]) ?></span></a><?php endforeach ?>
+        </nav>
+        <div class="top-account">
+            <?= $themeSwitch(false) ?>
+            <?php if (!$temporary): ?><a class="side-icon-button" href="<?= e(url('ajustes')) ?>" aria-label="Apariencia" title="Apariencia" <?= $page === 'ajustes' ? 'aria-current="page"' : '' ?>><?= ui_icon('palette') ?></a><?php endif ?>
+            <?php if ($me): ?>
+            <a class="top-avatar" href="<?= e(url('perfil')) ?>" aria-label="Mi perfil" title="Mi perfil · <?= e($me['nombre'] . ' ' . $me['apellido']) ?>"><?= avatar_markup($me, 'side-avatar') ?></a>
+            <form method="post"><?= csrf() ?><input type="hidden" name="action" value="logout"><button class="side-icon-button" aria-label="Cerrar sesión" title="Cerrar sesión"><?= ui_icon('logout') ?></button></form>
+            <?php else: ?>
+            <a class="top-login" href="<?= e(url('login')) ?>" <?= $page === 'login' ? 'aria-current="page"' : '' ?>>Ingresar</a>
+            <a class="button small" href="<?= e(url('registro')) ?>">Crear cuenta</a>
+            <?php endif ?>
+        </div>
+    </div>
+</header>
+<div class="app-main">
+<?php else: ?>
 <aside class="sidebar" id="sidebar">
     <a class="side-brand" href="<?= e(url()) ?>" title="NetLinks" aria-label="NetLinks, inicio"><span class="side-logo"><?= ui_icon('arrow') ?></span><span class="side-label">NetLinks</span></a>
     <nav class="side-nav" aria-label="Principal">
@@ -63,12 +99,7 @@ $roleNames = ['ADMIN'=>'Administrador','PROFESIONAL'=>'Profesional','CLIENTE'=>'
         </a>
         <?php endif ?>
         <div class="side-tools">
-            <form method="post" class="theme-switch-form" data-theme-switch data-pairs="<?= e(json_encode(THEME_PAIRS)) ?>">
-                <?= csrf() ?><input type="hidden" name="action" value="apariencia"><input type="hidden" name="preset" value="<?= e($counterpart) ?>"><input type="hidden" name="volver" value="<?= e($page) ?>"><input type="hidden" name="volver_id" value="<?= e(max(0, (int)($_GET['id'] ?? 0))) ?>">
-                <button type="submit" class="theme-switch" role="switch" aria-checked="<?= theme_mode($initialAppearance) === 'dark' ? 'true' : 'false' ?>" aria-label="Modo oscuro" title="Cambiar entre claro y oscuro">
-                    <span class="switch-track" aria-hidden="true"><span class="switch-thumb"><?= ui_icon('sun', 'ui-icon sun') ?><?= ui_icon('moon', 'ui-icon moon') ?></span></span><span class="side-label switch-text">Modo oscuro</span>
-                </button>
-            </form>
+            <?= $themeSwitch(true) ?>
             <?php if ($me): ?>
             <form method="post"><?= csrf() ?><input type="hidden" name="action" value="logout"><button class="side-icon-button" aria-label="Cerrar sesión" title="Cerrar sesión"><?= ui_icon('logout') ?></button></form>
             <?php endif ?>
@@ -83,6 +114,7 @@ $roleNames = ['ADMIN'=>'Administrador','PROFESIONAL'=>'Profesional','CLIENTE'=>'
     <a class="button small new-service-link" href="<?= e(url('servicios', ['nuevo'=>1])) ?>" aria-label="Nuevo servicio"><?= icon('plus') ?><span>Nuevo servicio</span></a>
     <?php endif ?>
 </header>
+<?php endif ?>
 <div class="content-area">
 <main id="contenido" class="shell main">
 <?php if (isset($_SESSION['flash'])): [$message, $type] = $_SESSION['flash']; unset($_SESSION['flash']); ?>
