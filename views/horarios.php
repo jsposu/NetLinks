@@ -13,7 +13,10 @@ if (!$id && !$mine): ?>
 <?php return; endif;
 $id = $id ?: (int)$mine[0]['id'];
 $s = service_owned($id, $u);
-$horarios = query("SELECT *, id_disponibilidad AS id, (estado='ACTIVO' AND TIMESTAMP(fecha,hora_inicio)>NOW()) AS vigente FROM disponibilidad WHERE id_servicio=? ORDER BY fecha, hora_inicio", [$id])->fetchAll();
+$horarios = query("SELECT d.*, d.id_disponibilidad AS id, (d.estado='ACTIVO' AND TIMESTAMP(d.fecha,d.hora_inicio)>NOW()) AS vigente,
+ (SELECT COUNT(*) FROM solicitudes so WHERE so.id_disponibilidad=d.id_disponibilidad AND so.estado='PENDIENTE') AS pendientes,
+ (SELECT COUNT(*) FROM solicitudes so WHERE so.id_disponibilidad=d.id_disponibilidad AND so.estado='ACEPTADA') AS aceptadas
+ FROM disponibilidad d WHERE d.id_servicio=? ORDER BY d.fecha, d.hora_inicio", [$id])->fetchAll();
 $upcoming = array_values(array_filter($horarios, fn($h) => (int)$h['vigente'] === 1));
 $others = array_reverse(array_values(array_filter($horarios, fn($h) => (int)$h['vigente'] !== 1)));
 $weekdays = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
@@ -45,7 +48,7 @@ $slot = function (array $h) use ($weekdays): string {
                 <label>Repetir<select name="repetir"><option value="1">No repetir</option><?php foreach ([2,4,8,12] as $w): ?><option value="<?= $w ?>"><?= $w ?> semanas</option><?php endforeach ?></select></label>
             </div>
             <button><?= icon('plus') ?> Agregar horario</button>
-            <?= info("Hora de Panamá. Cupos: cuántos clientes pueden solicitar ese horario.\nRepetir crea el mismo horario cada semana; las fechas que chocan con otro horario se omiten.\nPara corregir un horario, ciérralo y crea otro: las solicitudes existentes se conservan.", 'Cómo funcionan los horarios') ?>
+            <?= info("Hora de Panamá. Cupos: cuántos clientes pueden solicitar ese horario.\nRepetir crea el mismo horario cada semana; las fechas que chocan con otro horario se omiten.\nEn Tickets puedes aceptar, atender, cancelar, ajustar cupos, cerrar o reabrir cada horario.", 'Cómo funcionan los horarios') ?>
         </form>
     </section>
     <section class="panel">
@@ -54,13 +57,14 @@ $slot = function (array $h) use ($weekdays): string {
         <?php foreach ($upcoming as $h): $taken = (int)$h['cupos_total'] - (int)$h['cupos_disponibles']; ?>
         <article class="slot-row">
             <div class="slot-when"><?= $slot($h) ?></div>
-            <span class="slot-seats <?= (int)$h['cupos_disponibles'] ? '' : 'full' ?>"><?= e($h['cupos_disponibles']) ?>/<?= e($h['cupos_total']) ?> libres</span>
-            <form method="post" data-confirm="¿Cerrar este horario? <?= $taken ? 'Las ' . $taken . ' solicitud(es) existentes se conservan.' : '' ?>"><?= csrf() ?><input type="hidden" name="action" value="desactivar_horario"><input type="hidden" name="id" value="<?= e($h['id']) ?>"><button class="text-button danger">Cerrar</button></form>
+            <div class="slot-occupancy"><progress max="<?= e($h['cupos_total']) ?>" value="<?= e($taken) ?>" aria-label="<?= e($taken) ?> de <?= e($h['cupos_total']) ?> cupos ocupados"></progress><small><?= e($taken) ?>/<?= e($h['cupos_total']) ?></small></div>
+            <?php if ((int)$h['pendientes']): ?><span class="status pending"><?= e($h['pendientes']) ?> por aceptar</span><?php endif ?>
+            <a class="button small secondary" href="<?= e(url('tickets', ['id'=>$h['id']])) ?>">Tickets</a>
         </article>
         <?php endforeach ?>
         <?php if ($others): ?>
         <details class="info past-slots"><summary>Pasados y cerrados (<?= e(count($others)) ?>)</summary>
-            <?php foreach ($others as $h): ?><div class="slot-row muted"><div class="slot-when"><?= $slot($h) ?></div><span class="badge <?= $h['estado'] === 'ACTIVO' ? '' : 'inactivo' ?>"><?= $h['estado'] === 'ACTIVO' ? 'Pasado' : 'Cerrado' ?></span></div><?php endforeach ?>
+            <?php foreach ($others as $h): ?><div class="slot-row muted"><div class="slot-when"><?= $slot($h) ?></div><?php if ((int)$h['pendientes'] + (int)$h['aceptadas']): ?><span class="status pending"><?= e((int)$h['pendientes'] + (int)$h['aceptadas']) ?> por cerrar</span><?php endif ?><span class="badge <?= $h['estado'] === 'ACTIVO' ? '' : 'inactivo' ?>"><?= $h['estado'] === 'ACTIVO' ? 'Pasado' : 'Cerrado' ?></span><a href="<?= e(url('tickets', ['id'=>$h['id']])) ?>">Tickets →</a></div><?php endforeach ?>
         </details>
         <?php endif ?>
     </section>

@@ -75,7 +75,7 @@ function info(string $text, string $label = 'Más información', string $class =
 }
 function state_label(string $state): string
 {
-    return ['ACTIVO'=>'Activo','INACTIVO'=>'Inactivo','PENDIENTE'=>'Pendiente','ACEPTADA'=>'Aceptada','COMPLETADA'=>'Completada','CANCELADA'=>'Cancelada','APROBADA'=>'Aprobada','RECHAZADA'=>'Rechazada'][$state] ?? $state;
+    return ['ACTIVO'=>'Activo','INACTIVO'=>'Inactivo','PENDIENTE'=>'Pendiente','ACEPTADA'=>'Aceptada','COMPLETADA'=>'Atendida','CANCELADA'=>'Cancelada','NO_ASISTIO'=>'No asistió','APROBADA'=>'Aprobada','RECHAZADA'=>'Rechazada'][$state] ?? $state;
 }
 function badge(string $state): string { return '<span class="badge ' . e(strtolower($state)) . '">' . e(state_label($state)) . '</span>'; }
 

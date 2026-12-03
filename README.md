@@ -102,7 +102,7 @@ La base **`netlinks`** utiliza InnoDB y `utf8mb4`. Las cuentas se guardan en **t
 | `resenas` | `id_resena` | `id_solicitud` → `solicitudes.id_solicitud`, único. |
 | `bitacora` | `id_bitacora` | Una de `id_usuario_admin`, `id_usuario_profesional` o `id_usuario_cliente` apunta a la tabla del mismo nombre; las tres quedan vacías en acciones del sistema. |
 
-En resumen: **un profesional publica servicios → cada servicio ofrece horarios → un cliente solicita un horario → una atención completada puede recibir una reseña**. La reserva descuenta el cupo dentro de una transacción para evitar sobrecupos; cancelar devuelve ese cupo una sola vez.
+En resumen: **un profesional publica servicios → cada servicio ofrece horarios → un cliente solicita un horario → una atención completada puede recibir una reseña**. Cada solicitud es un **ticket numerado** por horario; el profesional gestiona sus tickets y cupos, responde reseñas, y ADMIN puede ocultarlas o mostrarlas. La reserva descuenta el cupo dentro de una transacción para evitar sobrecupos; cancelar devuelve ese cupo una sola vez.
 
 La foto se guarda como archivo en `storage/avatars/`; la base conserva solo su nombre. GitHub contiene el esquema y el código, no los registros de tu instalación.
 

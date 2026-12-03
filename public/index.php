@@ -13,6 +13,8 @@ $pages = [
     'solicitudes'=>['Solicitudes', ['ADMIN','PROFESIONAL','CLIENTE']],
     'servicios'=>['Gestionar servicios', ['ADMIN','PROFESIONAL']],
     'horarios'=>['Horarios y cupos', ['ADMIN','PROFESIONAL']],
+    'tickets'=>['Tickets del horario', ['ADMIN','PROFESIONAL']],
+    'resenas'=>['Reseñas', ['ADMIN']],
     'usuarios'=>['Gestión de Usuarios', ['ADMIN']], 'categorias'=>['Categorías', ['ADMIN']],
     'reportes'=>['Reportes y bitácora', ['ADMIN']],
 ];

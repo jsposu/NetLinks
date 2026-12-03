@@ -94,7 +94,11 @@ PENDIENTE ──→ ACEPTADA ──→ COMPLETADA
 
 El profesional propietario y ADMIN gestionan los estados; el cliente solo cancela sus propias atenciones pendientes/aceptadas. Cancelar devuelve un cupo **una sola vez**. Una atención completada no se vuelve a abrir.
 
-Solo el cliente de una solicitud completada puede reseñar. La base impone `UNIQUE(id_solicitud)` y calificación entre 1 y 5.
+Solo el cliente de una solicitud completada puede reseñar. La base impone `UNIQUE(id_solicitud)` y calificación entre 1 y 5. `resenas.visible` permite que ADMIN oculte o vuelva a mostrar una reseña (baja lógica: no cuenta en el promedio ni se muestra, pero se conserva). `respuesta` y `respondida_en` guardan la respuesta pública del profesional dueño del servicio.
+
+### Tickets
+
+Cada solicitud tiene `numero_ticket`, asignado al reservar como el siguiente número de su horario mientras la fila de `disponibilidad` está bloqueada (`FOR UPDATE`). `UNIQUE(id_disponibilidad, numero_ticket)` impide duplicados y los números no se reutilizan tras cancelar. Estados: `PENDIENTE → ACEPTADA → COMPLETADA` (se muestra como *Atendida*), `CANCELADA` (libera el cupo una sola vez) y `NO_ASISTIO` (solo desde ACEPTADA, cuando el horario ya empezó; no libera cupo). El profesional puede ajustar `cupos_total` sin bajar de los ocupados, cerrar y reabrir horarios futuros. El instalador agrega estas columnas a bases existentes y numera las solicitudes anteriores por orden de creación.
 
 ## Bitácora y datos adicionales
 

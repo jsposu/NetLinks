@@ -8,5 +8,7 @@ try {
     query('SELECT icono FROM servicios LIMIT 1');
     if ((int)query("SELECT COUNT(*) FROM usuario_admin WHERE estado='ACTIVO'")->fetchColumn() === 0) throw new RuntimeException('No hay administrador activo. Consulta README.md.');
     query('SELECT banner FROM servicios LIMIT 1');
+    query('SELECT numero_ticket FROM solicitudes LIMIT 1');
+    query('SELECT visible, respuesta FROM resenas LIMIT 1');
     echo "Instalación verificada: nueve tablas activas y vista de consulta disponibles.\n";
 } catch (Throwable $ex) { fwrite(STDERR, $ex->getMessage() . "\n"); exit(1); }

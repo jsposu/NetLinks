@@ -5,7 +5,7 @@ if ($me) {
     $nav += ['panel'=>'Mi espacio', 'solicitudes'=>'Solicitudes'];
     if ($me['rol'] === 'PROFESIONAL') $nav += ['servicios'=>'Mis servicios', 'horarios'=>'Horarios'];
     if ($me['rol'] === 'ADMIN') $nav['servicios'] = 'Servicios';
-    if ($me['rol'] === 'ADMIN') $nav += ['usuarios'=>'Gestión de Usuarios','categorias'=>'Categorías','reportes'=>'Reportes'];
+    if ($me['rol'] === 'ADMIN') $nav += ['usuarios'=>'Gestión de Usuarios','categorias'=>'Categorías','resenas'=>'Reseñas','reportes'=>'Reportes'];
     if (!empty($me['password_temporal'])) $nav = ['perfil'=>'Cambiar contraseña temporal'];
 }
 $initialAppearance = appearance_for($me);
@@ -36,7 +36,7 @@ $initialAppearance = appearance_for($me);
         <a class="brand" href="<?= e(url()) ?>" aria-label="NetLinks, inicio"><span class="brand-icon"><?= icon('arrow') ?></span><span>NetLinks</span></a>
         <button class="menu-toggle icon-button secondary" type="button" aria-label="Abrir menú" aria-controls="navigation" aria-expanded="false"><?= icon('menu') ?></button>
         <nav id="navigation" aria-label="Navegación principal">
-            <?php foreach ($nav as $key=>$label): ?><a <?= $page === $key ? 'aria-current="page"' : '' ?> href="<?= e(url($key)) ?>"><?= e($label) ?></a><?php endforeach ?>
+            <?php foreach ($nav as $key=>$label): ?><a <?= $page === $key || ($page === 'tickets' && $key === 'horarios') ? 'aria-current="page"' : '' ?> href="<?= e(url($key)) ?>"><?= e($label) ?></a><?php endforeach ?>
         </nav>
         <div class="account-nav">
         <?php if (empty($me['password_temporal'])): ?>

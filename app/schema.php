@@ -53,6 +53,11 @@ function legacy_data(PDO $pdo): array
         if ($table === 'servicios') $data += ['icono'=>'briefcase'];
         $all[$table][] = $data;
     }
+    // Tickets: numeración por horario en orden de creación.
+    usort($all['solicitudes'], fn($a, $b) => [$a['id_disponibilidad'], $a['creada_en'], $a['id_solicitud']] <=> [$b['id_disponibilidad'], $b['creada_en'], $b['id_solicitud']]);
+    $next = [];
+    foreach ($all['solicitudes'] as &$request) $request['numero_ticket'] = $next[$request['id_disponibilidad']] = ($next[$request['id_disponibilidad']] ?? 0) + 1;
+    unset($request);
     foreach ($pdo->query('SELECT * FROM bitacora')->fetchAll() as $old) {
         $data = ['id_bitacora'=>$old['id'],'id_usuario_admin'=>null,'id_usuario_profesional'=>null,'id_usuario_cliente'=>null,'accion'=>$old['accion'],'detalle'=>$old['detalle'],'fecha'=>$old['fecha']];
         if ($old['usuario_id'] !== null) {
@@ -141,4 +146,41 @@ function migrate_legacy_schema(PDO $pdo): void
         $pdo->exec('SET autocommit=1');
     }
     $pdo->exec(schema_sql());
+}
+
+function schema_column(PDO $pdo, string $table, string $column): ?string
+{
+    $s = $pdo->prepare('SELECT column_type FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name=?');
+    $s->execute([$table, $column]); $type = $s->fetchColumn();
+    return $type === false ? null : (string)$type;
+}
+function schema_index(PDO $pdo, string $table, string $index): bool
+{
+    $s = $pdo->prepare('SELECT 1 FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name=? AND index_name=?');
+    $s->execute([$table, $index]); return (bool)$s->fetchColumn();
+}
+// Actualizaciones aditivas e idempotentes de una base v2 existente: no borran datos.
+function upgrade_schema(PDO $pdo): void
+{
+    if (!schema_column($pdo, 'servicios', 'banner')) $pdo->exec('ALTER TABLE servicios ADD COLUMN banner VARCHAR(52) NULL');
+    if (!str_contains((string)schema_column($pdo, 'solicitudes', 'estado'), 'NO_ASISTIO')) {
+        $pdo->exec("ALTER TABLE solicitudes MODIFY estado ENUM('PENDIENTE','ACEPTADA','COMPLETADA','CANCELADA','NO_ASISTIO') NOT NULL DEFAULT 'PENDIENTE'");
+    }
+    if (!schema_column($pdo, 'solicitudes', 'numero_ticket')) $pdo->exec('ALTER TABLE solicitudes ADD COLUMN numero_ticket SMALLINT UNSIGNED NOT NULL DEFAULT 0 AFTER id_disponibilidad');
+    if (!schema_index($pdo, 'solicitudes', 'ticket_unico')) {
+        $pdo->beginTransaction();
+        try {
+            $next = [];
+            $update = $pdo->prepare('UPDATE solicitudes SET numero_ticket=? WHERE id_solicitud=?');
+            foreach ($pdo->query('SELECT id_solicitud, id_disponibilidad FROM solicitudes ORDER BY id_disponibilidad, creada_en, id_solicitud FOR UPDATE')->fetchAll() as $row) {
+                $next[$row['id_disponibilidad']] = ($next[$row['id_disponibilidad']] ?? 0) + 1;
+                $update->execute([$next[$row['id_disponibilidad']], $row['id_solicitud']]);
+            }
+            $pdo->commit();
+        } catch (Throwable $ex) { $pdo->rollBack(); throw $ex; }
+        $pdo->exec('ALTER TABLE solicitudes ADD UNIQUE KEY ticket_unico (id_disponibilidad, numero_ticket)');
+    }
+    if (!schema_column($pdo, 'resenas', 'visible')) $pdo->exec('ALTER TABLE resenas ADD COLUMN visible TINYINT(1) NOT NULL DEFAULT 1 AFTER comentario');
+    if (!schema_column($pdo, 'resenas', 'respuesta')) $pdo->exec('ALTER TABLE resenas ADD COLUMN respuesta VARCHAR(1000) NULL AFTER visible');
+    if (!schema_column($pdo, 'resenas', 'respondida_en')) $pdo->exec('ALTER TABLE resenas ADD COLUMN respondida_en DATETIME NULL AFTER respuesta');
 }

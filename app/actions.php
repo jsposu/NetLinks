@@ -178,23 +178,54 @@ function handle_action(): never
                 audit('HORARIO', "Horario #$id cerrado a nuevas solicitudes");
                 return $h['id_servicio'];
             });
-            flash('Horario cerrado. Las solicitudes existentes se conservan.'); redirect('horarios', ['id'=>$service]);
+            flash('Horario cerrado. Los tickets existentes se conservan.');
+            if (($_POST['volver'] ?? '') === 'tickets') redirect('tickets', ['id'=>$id]);
+            redirect('horarios', ['id'=>$service]);
+        case 'reabrir_horario':
+            $u = require_role(['ADMIN','PROFESIONAL']); $id = post_id('id');
+            transaction(function () use ($u, $id) {
+                $h = query('SELECT * FROM disponibilidad WHERE id_disponibilidad=? FOR UPDATE', [$id])->fetch();
+                if (!$h) throw new DomainException('Horario no encontrado.');
+                service_owned((int)$h['id_servicio'], $u, true);
+                if ($h['fecha'] . ' ' . $h['hora_inicio'] <= date('Y-m-d H:i:s')) throw new DomainException('Solo puedes reabrir horarios futuros.');
+                if (query("SELECT id_disponibilidad FROM disponibilidad WHERE id_servicio=? AND fecha=? AND estado='ACTIVO' AND id_disponibilidad<>? AND hora_inicio < ? AND hora_fin > ?", [$h['id_servicio'], $h['fecha'], $id, $h['hora_fin'], $h['hora_inicio']])->fetch()) throw new DomainException('Se superpone con otro horario activo de este servicio.');
+                query("UPDATE disponibilidad SET estado='ACTIVO' WHERE id_disponibilidad=?", [$id]);
+                audit('HORARIO', "Horario #$id reabierto");
+            });
+            flash('Horario reabierto.'); redirect('tickets', ['id'=>$id]);
+        case 'cupos_horario':
+            // Ajusta la capacidad sin tocar los tickets ocupados.
+            $u = require_role(['ADMIN','PROFESIONAL']); $id = post_id('id'); $total = post_id('cupos');
+            if ($total > 500) throw new DomainException('Máximo 500 cupos por horario.');
+            transaction(function () use ($u, $id, $total) {
+                $h = query('SELECT * FROM disponibilidad WHERE id_disponibilidad=? FOR UPDATE', [$id])->fetch();
+                if (!$h) throw new DomainException('Horario no encontrado.');
+                service_owned((int)$h['id_servicio'], $u, true);
+                $taken = (int)$h['cupos_total'] - (int)$h['cupos_disponibles'];
+                if ($total < $taken) throw new DomainException("No puedes bajar de $taken cupos: ya están ocupados.");
+                query('UPDATE disponibilidad SET cupos_total=?, cupos_disponibles=? WHERE id_disponibilidad=?', [$total, $total - $taken, $id]);
+                audit('HORARIO', "Horario #$id: cupos {$h['cupos_total']} → $total");
+            });
+            flash('Cupos actualizados.'); redirect('tickets', ['id'=>$id]);
         case 'reservar':
             $u = require_role(['CLIENTE']); $id = post_id('disponibilidad_id'); $notas = text('notas', 1000, false);
-            transaction(function () use ($u, $id, $notas) {
+            $ticket = transaction(function () use ($u, $id, $notas) {
                 $h = query('SELECT * FROM disponibilidad WHERE id_disponibilidad=? FOR UPDATE', [$id])->fetch();
                 if (!$h || $h['estado'] !== 'ACTIVO' || (int)$h['cupos_disponibles'] < 1 || $h['fecha'] . ' ' . $h['hora_inicio'] <= date('Y-m-d H:i:s')) throw new DomainException('Este horario ya no tiene cupos o no está disponible.');
                 $s = query("SELECT s.id_servicio FROM servicios s JOIN usuario_profesional u ON u.id_usuario_profesional=s.id_usuario_profesional JOIN categorias c ON c.id_categoria=s.id_categoria WHERE s.id_servicio=? AND s.estado='ACTIVO' AND u.estado='ACTIVO' AND u.aprobacion='APROBADA' AND c.estado='ACTIVO'", [$h['id_servicio']])->fetch();
                 if (!$s) throw new DomainException('El servicio no está disponible.');
                 if (query("SELECT id_solicitud FROM solicitudes WHERE id_disponibilidad=? AND id_usuario_cliente=? AND estado <> 'CANCELADA'", [$id, $u['id']])->fetch()) throw new DomainException('Ya tienes una solicitud en este horario.');
                 query('UPDATE disponibilidad SET cupos_disponibles=cupos_disponibles-1 WHERE id_disponibilidad=?', [$id]);
-                query('INSERT INTO solicitudes (id_usuario_cliente, id_disponibilidad, notas) VALUES (?, ?, ?)', [$u['id'], $id, $notas]);
-                audit('SOLICITUD', 'Solicitud #' . db()->lastInsertId() . ' creada');
+                // El horario está bloqueado: el siguiente número es único. Los números nunca se reutilizan.
+                $ticket = (int)query('SELECT COALESCE(MAX(numero_ticket),0)+1 FROM solicitudes WHERE id_disponibilidad=?', [$id])->fetchColumn();
+                query('INSERT INTO solicitudes (id_usuario_cliente, id_disponibilidad, numero_ticket, notas) VALUES (?, ?, ?, ?)', [$u['id'], $id, $ticket, $notas]);
+                audit('SOLICITUD', 'Solicitud #' . db()->lastInsertId() . " creada (ticket #$ticket)");
+                return $ticket;
             });
-            flash('¡Solicitud enviada! El profesional confirmará tu atención.'); redirect('solicitudes');
+            flash('¡Solicitud enviada! Tu ticket es el #' . $ticket . '. El profesional confirmará tu atención.'); redirect('solicitudes');
         case 'estado_solicitud':
             $u = require_role(); $id = post_id('id'); $estado = text('estado', 15);
-            transaction(function () use ($u, $id, $estado) {
+            $slot = transaction(function () use ($u, $id, $estado) {
                 // Bloqueo siempre en el orden horario → solicitud para evitar cancelaciones dobles.
                 $ref = query('SELECT id_disponibilidad FROM solicitudes WHERE id_solicitud=?', [$id])->fetch();
                 if (!$ref) throw new DomainException('Solicitud no encontrada.');
@@ -202,13 +233,20 @@ function handle_action(): never
                 $s = query('SELECT so.*, se.id_usuario_profesional FROM solicitudes so JOIN disponibilidad d ON d.id_disponibilidad=so.id_disponibilidad JOIN servicios se ON se.id_servicio=d.id_servicio WHERE so.id_solicitud=? FOR UPDATE', [$id])->fetch();
                 $owner = $u['rol'] === 'ADMIN' || ($u['rol'] === 'PROFESIONAL' && (int)$s['id_usuario_profesional'] === (int)$u['id']);
                 $client = $u['rol'] === 'CLIENTE' && (int)$s['id_usuario_cliente'] === (int)$u['id'];
-                $allowed = ['PENDIENTE'=>['ACEPTADA','CANCELADA'], 'ACEPTADA'=>['COMPLETADA','CANCELADA']];
+                $allowed = ['PENDIENTE'=>['ACEPTADA','CANCELADA'], 'ACEPTADA'=>['COMPLETADA','CANCELADA','NO_ASISTIO']];
                 if ((!$owner && !$client) || ($client && $estado !== 'CANCELADA') || !in_array($estado, $allowed[$s['estado']] ?? [], true)) throw new DomainException('No puedes realizar ese cambio de estado.');
+                if ($estado === 'NO_ASISTIO') {
+                    $start = query('SELECT TIMESTAMP(fecha,hora_inicio) FROM disponibilidad WHERE id_disponibilidad=?', [$s['id_disponibilidad']])->fetchColumn();
+                    if ($start > date('Y-m-d H:i:s')) throw new DomainException('Marca "No asistió" cuando el horario haya empezado.');
+                }
                 query('UPDATE solicitudes SET estado=? WHERE id_solicitud=?', [$estado, $id]);
                 if ($estado === 'CANCELADA') query('UPDATE disponibilidad SET cupos_disponibles=cupos_disponibles+1 WHERE id_disponibilidad=? AND cupos_disponibles<cupos_total', [$s['id_disponibilidad']]);
                 audit('ESTADO_SOLICITUD', "Solicitud #$id: $estado");
+                return (int)$s['id_disponibilidad'];
             });
-            flash('Estado de la solicitud actualizado.'); redirect('solicitudes');
+            flash('Ticket actualizado: ' . mb_strtolower(state_label($estado)) . '.');
+            if (($_POST['volver'] ?? '') === 'tickets' && $u['rol'] !== 'CLIENTE') redirect('tickets', ['id'=>$slot]);
+            redirect('solicitudes');
         case 'resena':
             $u = require_role(['CLIENTE']); $id = post_id('solicitud_id'); $rating = post_id('calificacion'); $comment = text('comentario', 1000);
             if ($rating > 5) throw new DomainException('La calificación debe estar entre 1 y 5.');
@@ -219,6 +257,27 @@ function handle_action(): never
                 audit('RESENA', "Reseña de solicitud #$id");
             });
             flash('Gracias por compartir tu experiencia.'); redirect('solicitudes');
+        case 'visibilidad_resena':
+            // Moderación: ocultar es una baja lógica reversible; la reseña y su historial se conservan.
+            require_role(['ADMIN']); $id = post_id('id'); $visible = text('visible', 1);
+            if (!in_array($visible, ['0','1'], true)) throw new DomainException('Opción inválida.');
+            transaction(function () use ($id, $visible) {
+                if (!query('SELECT id_resena FROM resenas WHERE id_resena=? FOR UPDATE', [$id])->fetch()) throw new DomainException('Reseña no encontrada.');
+                query('UPDATE resenas SET visible=? WHERE id_resena=?', [(int)$visible, $id]);
+                audit('RESENA', "Reseña #$id " . ($visible === '1' ? 'visible' : 'oculta'));
+            });
+            flash($visible === '1' ? 'Reseña visible de nuevo.' : 'Reseña oculta del público.'); redirect('resenas');
+        case 'responder_resena':
+            $u = require_role(['PROFESIONAL']); $id = post_id('id'); $reply = text('respuesta', 1000, false);
+            $service = transaction(function () use ($u, $id, $reply) {
+                $r = query('SELECT r.id_resena, se.id_servicio, se.id_usuario_profesional FROM resenas r JOIN solicitudes so ON so.id_solicitud=r.id_solicitud JOIN disponibilidad d ON d.id_disponibilidad=so.id_disponibilidad JOIN servicios se ON se.id_servicio=d.id_servicio WHERE r.id_resena=? FOR UPDATE', [$id])->fetch();
+                if (!$r || (int)$r['id_usuario_profesional'] !== (int)$u['id']) throw new DomainException('Solo puedes responder reseñas de tus servicios.');
+                query('UPDATE resenas SET respuesta=?, respondida_en=? WHERE id_resena=?', [$reply === '' ? null : $reply, $reply === '' ? null : date('Y-m-d H:i:s'), $id]);
+                audit('RESENA', "Respuesta a reseña #$id " . ($reply === '' ? 'eliminada' : 'guardada'));
+                return (int)$r['id_servicio'];
+            });
+            flash($reply === '' ? 'Respuesta eliminada.' : 'Respuesta publicada.');
+            redirect(($_POST['volver'] ?? '') === 'detalle' ? 'detalle' : 'solicitudes', ($_POST['volver'] ?? '') === 'detalle' ? ['id'=>$service] : []);
         case 'categoria':
             require_role(['ADMIN']); $id = (int)($_POST['id'] ?? 0);
             $nombre = text('nombre', 80); $descripcion = text('descripcion', 255, false); $estado = text('estado', 10);

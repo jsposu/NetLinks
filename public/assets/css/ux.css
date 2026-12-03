@@ -145,3 +145,51 @@ a.stat:hover { border-color: var(--primary); text-decoration: none; }
 @media (max-width: 760px) {
   .jump-to-booking { display: flex; width: 100%; margin-bottom: 20px; }
 }
+
+/* Tickets por horario */
+.badge.no_asistio { border-left: 3px solid var(--muted); }
+progress { -webkit-appearance: none; appearance: none; height: 8px; border: 0; border-radius: 999px; background: var(--soft); overflow: hidden; }
+progress::-webkit-progress-bar { background: var(--soft); border-radius: 999px; }
+progress::-webkit-progress-value { background: var(--primary); border-radius: 999px; }
+progress::-moz-progress-bar { background: var(--primary); border-radius: 999px; }
+.ticket-hours { font-weight: 400; font-size: .6em; }
+.ticket-summary { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 18px 24px; margin-bottom: 16px; }
+.ticket-summary form { margin: 0; }
+.occupancy { flex: 1; min-width: 200px; }
+.occupancy-label { margin-bottom: 8px; color: var(--muted); font-size: .9rem; }
+.occupancy-label strong { color: var(--wine); font-size: 1.3rem; }
+.occupancy-bar { width: 100%; height: 10px; }
+.cupos-form { display: flex; align-items: flex-end; gap: 8px; }
+.cupos-form label { font-size: .78rem; color: var(--muted); }
+.cupos-form input { width: 90px; }
+.ticket-summary + .info { margin-bottom: 16px; }
+.ticket-list { padding-top: 10px; padding-bottom: 10px; }
+.ticket { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.ticket:last-of-type { border-bottom: 0; }
+.ticket-number { min-width: 52px; font: 600 1.15rem/1 var(--font-sans); color: var(--primary); font-variant-numeric: tabular-nums; }
+.ticket.free .ticket-number, .ticket.cancelada .ticket-number, .ticket.no_asistio .ticket-number { color: var(--muted); }
+.ticket.free { color: var(--muted); border-bottom-style: dashed; }
+.ticket-who { display: grid; flex: 1; min-width: 160px; }
+.ticket-who small { font-size: .78rem; }
+.ticket-actions { gap: 8px; margin-left: auto; }
+.ticket .ticket-note { flex-basis: 100%; margin-left: 68px; }
+.cancelled-tickets { margin-top: 12px; }
+.cancelled-tickets .ticket { margin: 0 14px; }
+.slot-occupancy { display: flex; align-items: center; gap: 8px; }
+.slot-occupancy progress { width: 80px; }
+.slot-occupancy small { color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
+.slot-row .button { gap: 6px; }
+.past-slots .slot-row { flex-wrap: wrap; gap: 8px 14px; }
+.ticket-tag { color: var(--primary); }
+
+/* Respuestas y moderación de reseñas */
+.review-reply { margin: 12px 0 4px 18px; padding: 10px 14px; border-left: 3px solid var(--primary); background: var(--soft); border-radius: 0 10px 10px 0; font-size: .9rem; }
+.review-reply b { display: block; font-size: .78rem; color: var(--muted); }
+.review-reply p { margin: 4px 0 0; }
+.review-admin.is-hidden { opacity: .72; border-style: dashed; }
+.review-admin .rating { display: block; }
+.reply-box { margin-top: 10px; }
+@media (max-width: 460px) {
+  .ticket .ticket-note { margin-left: 0; }
+  .ticket-actions { margin-left: 0; }
+}

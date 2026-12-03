@@ -13,7 +13,7 @@ $total = (int)query("SELECT COUNT(*) FROM servicios s JOIN usuario_profesional u
 $last = max(1, (int)ceil($total/$size)); $number = min($last, $number); $offset = ($number-1)*$size;
 $viewer = user();
 $services = query("SELECT s.*, s.id_servicio AS id, c.nombre AS categoria, u.nombre, u.apellido, u.id_usuario_profesional AS usuario_id, u.foto_perfil, 'PROFESIONAL' AS rol,
- (SELECT AVG(r.calificacion) FROM resenas r JOIN solicitudes so ON so.id_solicitud=r.id_solicitud JOIN disponibilidad d ON d.id_disponibilidad=so.id_disponibilidad WHERE d.id_servicio=s.id_servicio) AS rating,
+ (SELECT AVG(r.calificacion) FROM resenas r JOIN solicitudes so ON so.id_solicitud=r.id_solicitud JOIN disponibilidad d ON d.id_disponibilidad=so.id_disponibilidad WHERE d.id_servicio=s.id_servicio AND r.visible=1) AS rating,
  (SELECT COUNT(*) FROM disponibilidad d WHERE d.id_servicio=s.id_servicio AND d.estado='ACTIVO' AND d.cupos_disponibles>0 AND TIMESTAMP(d.fecha,d.hora_inicio)>NOW()) AS horarios
  FROM servicios s JOIN usuario_profesional u ON u.id_usuario_profesional=s.id_usuario_profesional JOIN categorias c ON c.id_categoria=s.id_categoria WHERE $where ORDER BY horarios>0 DESC, s.id_servicio DESC LIMIT ? OFFSET ?", [...$params, $size, $offset])->fetchAll();
 ?>

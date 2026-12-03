@@ -4,8 +4,10 @@ $s = query('SELECT s.*, s.id_servicio AS id, c.nombre AS categoria, c.estado AS 
 $manager = $s && user() && (user()['rol'] === 'ADMIN' || (user()['rol'] === 'PROFESIONAL' && (int)user()['id'] === (int)$s['id_usuario_profesional']));
 if (!$s || (!$manager && ($s['estado'] !== 'ACTIVO' || $s['categoria_estado'] !== 'ACTIVO' || $s['usuario_estado'] !== 'ACTIVO' || $s['aprobacion'] !== 'APROBADA'))) throw new DomainException('Este servicio no está disponible.');
 $horarios = query("SELECT *, id_disponibilidad AS id FROM disponibilidad WHERE id_servicio=? AND estado='ACTIVO' AND cupos_disponibles>0 AND TIMESTAMP(fecha,hora_inicio)>NOW() ORDER BY fecha,hora_inicio", [$id])->fetchAll();
-$reviews = query('SELECT r.*, u.nombre, u.apellido FROM resenas r JOIN solicitudes so ON so.id_solicitud=r.id_solicitud JOIN usuario_cliente u ON u.id_usuario_cliente=so.id_usuario_cliente JOIN disponibilidad d ON d.id_disponibilidad=so.id_disponibilidad WHERE d.id_servicio=? ORDER BY r.creada_en DESC LIMIT 30', [$id])->fetchAll();
-$stats = query('SELECT COUNT(*) AS total, AVG(r.calificacion) AS media FROM resenas r JOIN solicitudes so ON so.id_solicitud=r.id_solicitud JOIN disponibilidad d ON d.id_disponibilidad=so.id_disponibilidad WHERE d.id_servicio=?', [$id])->fetch();
+// Las reseñas ocultas por administración no se muestran ni cuentan en el promedio.
+$reviews = query('SELECT r.*, u.nombre, u.apellido FROM resenas r JOIN solicitudes so ON so.id_solicitud=r.id_solicitud JOIN usuario_cliente u ON u.id_usuario_cliente=so.id_usuario_cliente JOIN disponibilidad d ON d.id_disponibilidad=so.id_disponibilidad WHERE d.id_servicio=? AND r.visible=1 ORDER BY r.creada_en DESC LIMIT 30', [$id])->fetchAll();
+$stats = query('SELECT COUNT(*) AS total, AVG(r.calificacion) AS media FROM resenas r JOIN solicitudes so ON so.id_solicitud=r.id_solicitud JOIN disponibilidad d ON d.id_disponibilidad=so.id_disponibilidad WHERE d.id_servicio=? AND r.visible=1', [$id])->fetch();
+$canReply = user() && user()['rol'] === 'PROFESIONAL' && (int)user()['id'] === (int)$s['id_usuario_profesional'];
 ?>
 <?php $viewer = user(); $weekdays = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb']; ?>
 <a class="back-link" href="<?= e(url($manager ? 'servicios' : 'catalogo')) ?>">← <?= $manager ? 'Mis servicios' : 'Catálogo' ?></a>
@@ -22,7 +24,10 @@ $stats = query('SELECT COUNT(*) AS total, AVG(r.calificacion) AS media FROM rese
         <?php if ($manager): ?><div class="actions manager-actions"><a class="button secondary small" href="<?= e(url('servicios',['id'=>$id])) ?>"><?= icon('edit') ?> Editar</a><a class="button secondary small" href="<?= e(url('horarios',['id'=>$id])) ?>"><?= icon('clock') ?> Horarios</a></div><?php endif ?>
         <section class="panel reviews">
             <h2>Reseñas <span class="count"><?= e($stats['total']) ?></span></h2>
-            <?php foreach ($reviews as $r): ?><article class="review"><span class="rating"><?= e(str_repeat('★', (int)$r['calificacion']) . str_repeat('☆', 5-(int)$r['calificacion'])) ?></span><p class="pre-wrap"><?= e($r['comentario']) ?></p><small><?= e($r['nombre'] . ' ' . $r['apellido']) ?> · <?= e(date('d/m/Y', strtotime($r['creada_en']))) ?></small></article><?php endforeach ?>
+            <?php foreach ($reviews as $r): ?><article class="review"><span class="rating"><?= e(str_repeat('★', (int)$r['calificacion']) . str_repeat('☆', 5-(int)$r['calificacion'])) ?></span><p class="pre-wrap"><?= e($r['comentario']) ?></p><small><?= e($r['nombre'] . ' ' . $r['apellido']) ?> · <?= e(date('d/m/Y', strtotime($r['creada_en']))) ?></small>
+                <?php if ($r['respuesta']): ?><div class="review-reply"><b>Respuesta de <?= e($s['nombre']) ?></b><p class="pre-wrap"><?= e($r['respuesta']) ?></p></div><?php endif ?>
+                <?php if ($canReply): ?><details class="review-form"><summary><?= $r['respuesta'] ? 'Editar respuesta →' : 'Responder →' ?></summary><form method="post" class="stack"><?= csrf() ?><input type="hidden" name="action" value="responder_resena"><input type="hidden" name="id" value="<?= e($r['id_resena']) ?>"><input type="hidden" name="volver" value="detalle"><label>Respuesta<textarea name="respuesta" rows="3" maxlength="1000" placeholder="Déjala vacía para quitarla"><?= e($r['respuesta'] ?? '') ?></textarea></label><button>Publicar respuesta</button></form></details><?php endif ?>
+            </article><?php endforeach ?>
             <?php if (!$reviews): ?><p class="muted">Sin reseñas todavía.</p><?php endif ?>
         </section>
     </section>

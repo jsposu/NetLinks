@@ -9,6 +9,13 @@
 3. **Horarios** también está en el menú principal; si hay varios servicios, un selector permite cambiar entre ellos. Cada horario puede **repetirse semanalmente** (2, 4, 8 o 12 semanas); las fechas que chocan con otro horario se omiten y se informa cuántas.
 4. **Mis servicios** lista cada oferta con sus horarios próximos, solicitudes por confirmar y los botones Horarios, Editar, Ver y Desactivar/Reactivar.
 5. Mi espacio avisa de cada servicio activo sin horarios próximos, porque nadie puede solicitarlo.
+6. **Tickets**: en Horarios, cada horario muestra su ocupación y un botón **Tickets**. Ahí cada solicitud aparece como un ticket numerado (#1, #2…) con acciones Aceptar, Atendido, No asistió y Cancelar; también se ajustan los cupos, se cierra o se reabre el horario. Los cupos libres y los tickets cancelados se listan aparte.
+
+## Reseñas
+
+- El cliente reseña una atención **Atendida**.
+- El profesional responde desde *Solicitudes* o desde el detalle del servicio; la respuesta es pública y puede editarse o quitarse.
+- ADMIN modera en **Reseñas**: ocultar retira la reseña del detalle y del promedio sin borrarla; **Mostrar** la restaura.
 
 Los textos de ayuda y las descripciones largas se muestran en cajas plegables (`info()` en `app/bootstrap.php`) que el usuario abre si las necesita.
 

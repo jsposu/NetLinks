@@ -94,11 +94,13 @@ CREATE TABLE IF NOT EXISTS `solicitudes` (
  id_solicitud INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
  id_usuario_cliente INT UNSIGNED NOT NULL,
  id_disponibilidad INT UNSIGNED NOT NULL,
- estado ENUM('PENDIENTE','ACEPTADA','COMPLETADA','CANCELADA') NOT NULL DEFAULT 'PENDIENTE',
+ numero_ticket SMALLINT UNSIGNED NOT NULL,
+ estado ENUM('PENDIENTE','ACEPTADA','COMPLETADA','CANCELADA','NO_ASISTIO') NOT NULL DEFAULT 'PENDIENTE',
  notas VARCHAR(1000) NOT NULL DEFAULT '',
  creada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
  FOREIGN KEY (id_usuario_cliente) REFERENCES `usuario_cliente`(id_usuario_cliente),
  FOREIGN KEY (id_disponibilidad) REFERENCES `disponibilidad`(id_disponibilidad),
+ UNIQUE KEY ticket_unico (id_disponibilidad, numero_ticket),
  INDEX idx_solicitud_horario (id_disponibilidad, id_usuario_cliente, estado)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -107,6 +109,9 @@ CREATE TABLE IF NOT EXISTS `resenas` (
  id_solicitud INT UNSIGNED NOT NULL UNIQUE,
  calificacion TINYINT UNSIGNED NOT NULL,
  comentario VARCHAR(1000) NOT NULL,
+ visible TINYINT(1) NOT NULL DEFAULT 1,
+ respuesta VARCHAR(1000) NULL,
+ respondida_en DATETIME NULL,
  creada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
  FOREIGN KEY (id_solicitud) REFERENCES `solicitudes`(id_solicitud),
  CHECK (calificacion BETWEEN 1 AND 5)
