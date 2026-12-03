@@ -102,3 +102,7 @@ python3 tests/evidencias.py --capturas   # regenera security/evidencias
 ```
 
 Entregable 3 (CRUD, transacciones y seguridad): [docs/ENTREGABLE-3.md](docs/ENTREGABLE-3.md).
+
+## Licencia
+
+Repositorio público bajo **[GNU GPL v3](LICENSE)**: cualquier persona o empresa puede usarlo, modificarlo y desplegarlo como su portal de servicios profesionales; si distribuye versiones modificadas, debe publicarlas con la misma licencia.
