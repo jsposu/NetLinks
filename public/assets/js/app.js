@@ -85,3 +85,30 @@ if (bells.length) {
   setInterval(refresh, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 }
+// Contraseñas: botón de ojo para mostrar u ocultar lo que se escribe (sin JS, el campo sigue oculto).
+const eyeSvg = hidden => `<svg class="icon" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 16s5-9 14-9 14 9 14 9-5 9-14 9S2 16 2 16Z"/><circle cx="16" cy="16" r="4"/>${hidden ? '' : '<path d="M4 4l24 24"/>'}</svg>`;
+document.querySelectorAll('input[type="password"]').forEach(input => {
+  const wrap = document.createElement('span');
+  wrap.className = 'password-field';
+  input.replaceWith(wrap);
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'password-toggle';
+  const render = () => {
+    const visible = input.type === 'text';
+    toggle.innerHTML = eyeSvg(!visible);
+    toggle.setAttribute('aria-label', visible ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    toggle.setAttribute('aria-pressed', String(visible));
+    toggle.title = toggle.getAttribute('aria-label');
+  };
+  toggle.addEventListener('click', event => {
+    event.preventDefault();
+    input.type = input.type === 'password' ? 'text' : 'password';
+    render();
+    input.focus();
+  });
+  // Al enviar, vuelve a ocultarse para que el navegador no la guarde como texto visible.
+  input.form?.addEventListener('submit', () => { input.type = 'password'; render(); });
+  render();
+  wrap.append(input, toggle);
+});

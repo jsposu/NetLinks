@@ -201,3 +201,9 @@ progress::-moz-progress-bar { background: var(--primary); border-radius: 999px; 
 .theme-option .info > p { font-size: .74rem; margin-left: 4px; padding-left: 8px; }
 .inline-category { padding: 0; border: 0; margin-top: -8px; }
 .inline-category > summary, .review-form > summary { font-size: .85rem; }
+/* Contraseñas con botón de ojo */
+.password-field { position: relative; display: block; }
+.password-field input { padding-right: 52px; }
+.password-toggle { position: absolute; right: 4px; bottom: 4px; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); box-shadow: none; }
+.password-toggle:hover { background: var(--soft); color: var(--primary); filter: none; }
+.password-toggle .icon { width: 22px; height: 22px; }
