@@ -67,6 +67,17 @@ function url(string $page = 'catalogo', array $params = []): string { return 'in
 function redirect(string $page, array $params = []): never { header('Location: ' . url($page, $params)); exit; }
 function flash(string $message, string $type = 'success'): void { $_SESSION['flash'] = [$message, $type]; }
 function money(mixed $value): string { return '$' . number_format((float)$value, 2); }
+// Texto secundario plegado: el usuario lo abre solo si lo necesita.
+function info(string $text, string $label = 'Más información', string $class = ''): string
+{
+    if (trim($text) === '') return '';
+    return '<details class="info ' . e($class) . '"><summary>' . e($label) . '</summary><p class="pre-wrap">' . e($text) . '</p></details>';
+}
+function state_label(string $state): string
+{
+    return ['ACTIVO'=>'Activo','INACTIVO'=>'Inactivo','PENDIENTE'=>'Pendiente','ACEPTADA'=>'Aceptada','COMPLETADA'=>'Completada','CANCELADA'=>'Cancelada','APROBADA'=>'Aprobada','RECHAZADA'=>'Rechazada'][$state] ?? $state;
+}
+function badge(string $state): string { return '<span class="badge ' . e(strtolower($state)) . '">' . e(state_label($state)) . '</span>'; }
 
 function user(): ?array
 {

@@ -12,11 +12,11 @@ $where = match ($filter) {
 $users = query('SELECT u.* FROM vista_usuarios u' . $where . " ORDER BY (u.aprobacion='PENDIENTE') DESC, u.rol, u.id DESC")->fetchAll();
 $counts = query("SELECT COUNT(*) AS total, COALESCE(SUM(u.rol='PROFESIONAL' AND u.aprobacion='PENDIENTE'),0) AS pendientes, COALESCE(SUM(u.bloqueado_hasta>NOW()),0) AS bloqueados FROM vista_usuarios u")->fetch();
 ?>
-<div class="page-heading"><div><span class="eyebrow">Administración</span><h1>Gestión de Usuarios</h1><p class="muted">Crea y edita cuentas, aprueba profesionales y gestiona sus accesos. Desactivar conserva el historial.</p></div><?= icon('settings', 'heading-icon') ?></div>
+<div class="page-heading"><h1>Gestión de Usuarios</h1></div>
 <div class="stats-grid">
-    <article class="panel stat"><span>Usuarios</span><strong><?= e($counts['total']) ?></strong><small>Cuentas registradas</small></article>
-    <article class="panel stat"><span>Profesionales pendientes</span><strong><?= e($counts['pendientes']) ?></strong><small>Esperando tu aprobación</small></article>
-    <article class="panel stat"><span>Usuarios bloqueados</span><strong><?= e($counts['bloqueados']) ?></strong><small>Bloqueo temporal de acceso</small></article>
+    <article class="panel stat"><span>Usuarios</span><strong><?= e($counts['total']) ?></strong></article>
+    <article class="panel stat"><span>Profesionales pendientes</span><strong><?= e($counts['pendientes']) ?></strong></article>
+    <article class="panel stat"><span>Usuarios bloqueados</span><strong><?= e($counts['bloqueados']) ?></strong></article>
 </div>
 <div class="management-grid users-management">
     <section class="panel">
@@ -30,9 +30,9 @@ $counts = query("SELECT COUNT(*) AS total, COALESCE(SUM(u.rol='PROFESIONAL' AND 
                 <label>Estado<select name="estado"><?php foreach (['ACTIVO','INACTIVO'] as $state): ?><option <?= ($edit['estado'] ?? '') === $state ? 'selected' : '' ?>><?= e($state) ?></option><?php endforeach ?></select></label>
             </div>
             <label>Aprobación profesional<select name="aprobacion"><?php foreach (['APROBADA'=>'Aprobada','PENDIENTE'=>'Pendiente','RECHAZADA'=>'Rechazada'] as $value=>$label): ?><option value="<?= e($value) ?>" <?= ($edit['aprobacion'] ?? 'APROBADA') === $value ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach ?></select></label>
-            <small class="muted">Solo aplica a profesionales. Las cuentas creadas por el administrador pueden aprobarse directamente. Rechazar o dejar pendiente impide el acceso, aunque la cuenta esté activa.</small>
-            <label><?= $edit ? 'Nueva contraseña (opcional)' : 'Contraseña inicial' ?><input type="password" name="password" minlength="14" maxlength="72" pattern="(?=.*\p{Lu})(?=.*\p{Ll})(?=.*[0-9])(?=.*[^\p{L}\p{N}\s]).{14,}" autocomplete="new-password" aria-describedby="password-help" <?= $edit ? '' : 'required' ?>></label>
-            <small id="password-help" class="muted"><?= e(password_requirements()) ?> Una cuenta con servicios o solicitudes no puede cambiar de rol. Cambiar la clave no elimina un bloqueo: usa Desbloquear.</small>
+            <?= info('Solo aplica a profesionales. Rechazar o dejar pendiente impide el acceso aunque la cuenta esté activa.') ?>
+            <label><?= $edit ? 'Nueva contraseña (opcional)' : 'Contraseña inicial' ?><input type="password" name="password" minlength="14" maxlength="72" pattern="(?=.*\p{Lu})(?=.*\p{Ll})(?=.*[0-9])(?=.*[^\p{L}\p{N}\s]).{14,}" autocomplete="new-password" <?= $edit ? '' : 'required' ?>></label>
+            <?= info(password_requirements() . "\nUna cuenta con servicios o solicitudes no puede cambiar de rol. Cambiar la clave no elimina un bloqueo: usa Desbloquear.", 'Requisitos') ?>
             <button>Guardar usuario</button>
             <?php if ($edit): ?><a href="<?= e(url('usuarios')) ?>">Cancelar edición</a><?php endif ?>
         </form>
@@ -83,6 +83,6 @@ $counts = query("SELECT COUNT(*) AS total, COALESCE(SUM(u.rol='PROFESIONAL' AND 
         <?php endforeach ?>
         </tbody></table></div>
         <?php if (!$users): ?><p class="empty muted">No hay usuarios que coincidan con este filtro.</p><?php endif ?>
-        <p class="muted access-note">El bloqueo se guarda por cuenta, no por navegador. Termina automáticamente a los 15 minutos, sin reactivar usuarios inactivos ni aprobar profesionales pendientes.</p>
+        <?= info('El bloqueo se guarda por cuenta, no por navegador. Termina solo a los 15 minutos, sin reactivar usuarios inactivos ni aprobar profesionales pendientes.', 'Sobre los bloqueos', 'access-note') ?>
     </section>
 </div>

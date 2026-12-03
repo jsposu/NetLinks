@@ -8,17 +8,15 @@
   let uploadURL;
   function update() {
     const value = name => form.elements.namedItem(name)?.value || '';
-    const text = (key, content) => { preview.querySelector(`[data-preview="${key}"]`).textContent = content; };
-    text('title', value('titulo') || 'El título de tu servicio');
-    const description = value('descripcion') || 'Cuenta qué ofreces y cómo puedes ayudar.';
-    text('description', description.length > 142 ? description.slice(0, 139) + '…' : description);
+    const text = (key, content) => { const node = preview.querySelector(`[data-preview="${key}"]`); if (node) node.textContent = content; };
+    text('title', value('titulo') || 'Título del servicio');
     const price = Number(value('precio'));
     text('price', new Intl.NumberFormat('es-PA', { style: 'currency', currency: 'USD' }).format(Number.isFinite(price) ? price : 0));
     const category = form.elements.namedItem('categoria_id');
     text('category', category.value === 'nueva' ? value('nueva_categoria') || 'Nueva categoría' : category.value ? category.selectedOptions[0].textContent : 'Tu categoría');
     const owner = form.elements.namedItem('id_usuario_profesional');
-    if (owner) text('provider', owner.value ? owner.selectedOptions[0].textContent : 'Profesional propietario');
-    text('state', value('estado') === 'INACTIVO' ? 'Inactivo · No visible en catálogo' : 'Vista previa · Horarios después de guardar');
+    if (owner) text('provider', owner.value ? owner.selectedOptions[0].textContent : 'Profesional');
+    text('state', value('estado') === 'INACTIVO' ? 'Oculto' : 'Borrador');
     const selected = form.querySelector('[name="icono"]:checked')?.closest('label').querySelector('svg');
     if (selected) preview.querySelector('.service-icon').replaceChildren(selected.cloneNode(true));
     const src = uploadURL || (form.elements.namedItem('eliminar_banner')?.checked ? null : original);

@@ -3,7 +3,8 @@ try { $me = user(); } catch (Throwable) { $me = null; }
 $nav = ['catalogo'=>'Explorar servicios'];
 if ($me) {
     $nav += ['panel'=>'Mi espacio', 'solicitudes'=>'Solicitudes'];
-    if (in_array($me['rol'], ['ADMIN','PROFESIONAL'], true)) $nav['servicios'] = 'Mis servicios';
+    if ($me['rol'] === 'PROFESIONAL') $nav += ['servicios'=>'Mis servicios', 'horarios'=>'Horarios'];
+    if ($me['rol'] === 'ADMIN') $nav['servicios'] = 'Servicios';
     if ($me['rol'] === 'ADMIN') $nav += ['usuarios'=>'Gestión de Usuarios','categorias'=>'Categorías','reportes'=>'Reportes'];
     if (!empty($me['password_temporal'])) $nav = ['perfil'=>'Cambiar contraseña temporal'];
 }
@@ -21,6 +22,7 @@ $initialAppearance = appearance_for($me);
     <link rel="stylesheet" href="assets/css/themes.css">
     <link rel="stylesheet" href="assets/css/design.css">
     <link rel="stylesheet" href="assets/css/images.css">
+    <link rel="stylesheet" href="assets/css/ux.css">
     <script src="assets/js/themes.js"></script>
     <script src="assets/js/motion.js"></script>
     <script src="assets/js/app.js" defer></script>
@@ -40,6 +42,9 @@ $initialAppearance = appearance_for($me);
         <?php if (empty($me['password_temporal'])): ?>
             <a class="icon-button settings-link <?= $page === 'ajustes' ? 'current' : '' ?>" href="<?= e(url('ajustes')) ?>" aria-label="Ajustes de apariencia" title="Ajustes de apariencia"><?= icon('settings') ?><span class="settings-label">Ajustes</span></a>
         <?php endif ?>
+        <?php if ($me && empty($me['password_temporal']) && $me['rol'] === 'PROFESIONAL'): ?>
+            <a class="button small new-service-link" href="<?= e(url('servicios', ['nuevo'=>1])) ?>" aria-label="Nuevo servicio"><?= icon('plus') ?><span>Nuevo servicio</span></a>
+        <?php endif ?>
         <?php if ($me): ?>
             <a class="avatar" href="<?= e(url('perfil')) ?>" title="Mi perfil" aria-label="Mi perfil"><?= avatar_markup($me, 'avatar-content') ?></a>
             <form method="post"><?= csrf() ?><input type="hidden" name="action" value="logout"><button class="text-button">Salir</button></form>
@@ -57,7 +62,7 @@ $initialAppearance = appearance_for($me);
 <?= $content ?>
 </main>
 </div>
-<footer class="site-footer"><div class="shell footer-inner"><div><a class="brand footer-brand" href="<?= e(url()) ?>">NetLinks</a><p>Personas. Talento. Conexiones.</p></div><p>Proyecto académico · UTP · FISC · <?= e(date('Y')) ?></p><div class="footer-preferences"><a href="<?= e(url('ajustes')) ?>">Apariencia →</a><label class="motion-control" for="motion-preference">Movimiento<select id="motion-preference"><option value="system">Según tu sistema</option><option value="reduced">Reducido</option><option value="off">Sin animaciones</option></select></label><span class="sr-only" id="motion-status" role="status"></span></div></div></footer>
+<footer class="site-footer"><div class="shell footer-inner"><div><a class="brand footer-brand" href="<?= e(url()) ?>">NetLinks</a></div><p>Proyecto académico · UTP · FISC · <?= e(date('Y')) ?></p><div class="footer-preferences"><a href="<?= e(url('ajustes')) ?>">Apariencia →</a><label class="motion-control" for="motion-preference">Movimiento<select id="motion-preference"><option value="system">Según tu sistema</option><option value="reduced">Reducido</option><option value="off">Sin animaciones</option></select></label><span class="sr-only" id="motion-status" role="status"></span></div></div></footer>
 <?php if ($me && in_array($page, ['perfil','servicios'], true)) require ROOT . '/views/image-editor.php'; ?>
 </body>
 </html>

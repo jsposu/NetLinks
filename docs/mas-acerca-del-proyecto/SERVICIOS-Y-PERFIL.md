@@ -2,9 +2,19 @@
 
 [Índice](README.md) · [README principal](../../README.md)
 
+## Flujo del profesional
+
+1. **Nuevo servicio**: botón fijo en la cabecera, en Mi espacio y en Mis servicios (`?page=servicios&nuevo=1`).
+2. Al publicar, NetLinks abre directamente **Horarios** de ese servicio para agregar el primero.
+3. **Horarios** también está en el menú principal; si hay varios servicios, un selector permite cambiar entre ellos. Cada horario puede **repetirse semanalmente** (2, 4, 8 o 12 semanas); las fechas que chocan con otro horario se omiten y se informa cuántas.
+4. **Mis servicios** lista cada oferta con sus horarios próximos, solicitudes por confirmar y los botones Horarios, Editar, Ver y Desactivar/Reactivar.
+5. Mi espacio avisa de cada servicio activo sin horarios próximos, porque nadie puede solicitarlo.
+
+Los textos de ayuda y las descripciones largas se muestran en cajas plegables (`info()` en `app/bootstrap.php`) que el usuario abre si las necesita.
+
 ## Crear categorías al publicar
 
-En **Mis servicios**, selecciona **Crear una categoría nueva** o abre **Agregar categoría** debajo del selector. Escribe su nombre y guarda el servicio: la categoría y la oferta se guardan en la misma transacción.
+En **Nuevo servicio**, selecciona **+ Nueva categoría…** o abre **+ Nueva categoría** debajo del selector. Escribe su nombre y guarda el servicio: la categoría y la oferta se guardan en la misma transacción.
 
 Si el nombre ya existe activo, se reutiliza sin duplicarlo. Si está desactivado, debe reactivarlo ADMIN; el profesional no puede editar ni desactivar categorías ajenas desde este formulario.
 
@@ -30,7 +40,7 @@ Se requieren las extensiones PHP **GD** y **fileinfo**, normalmente incluidas en
 
 ## Ejemplos visuales sin usuarios
 
-Estas tarjetas aparecen **solo al final de Mis servicios al agregar un servicio como PROFESIONAL**. No aparecen en el catálogo público, para clientes/ADMIN ni al editar:
+Estas tarjetas aparecen **solo en Mis servicios como PROFESIONAL**, dentro de la sección plegable **Ejemplos para empezar** (abierta si aún no tiene servicios). No aparecen en el catálogo público, para clientes/ADMIN ni al editar:
 
 | Nombre de ejemplo | Oferta | Precio orientativo |
 | --- | --- | --- |
@@ -42,7 +52,7 @@ No son servicios publicados, no tienen horarios ni admiten reservas, y no crean 
 
 El profesional entra con su propia cuenta y puede:
 
-1. **Quitar todos los ejemplos** de su vista, sin afectar a otros usuarios ni eliminar servicios reales. Puede restaurarlos con **Mostrar ejemplos de nuevo**.
+1. **Ocultar ejemplos** de su vista, sin afectar a otros usuarios ni eliminar servicios reales. Puede restaurarlos con **Mostrar ejemplos**.
 2. **Usar como plantilla** para copiar un ejemplo a un borrador con su propio nombre. No se guarda ni publica automáticamente.
 3. Adaptar título, descripción, alcance, precio, categoría e icono, y pulsar **Publicar servicio** para crear una oferta propia.
 4. Editar sus ofertas, agregar otras y definir horarios. ADMIN supervisa globalmente; otros profesionales no pueden modificar ofertas ajenas.
@@ -51,8 +61,8 @@ Los ejemplos se definen en `app/professional-templates.php`. Define los horarios
 
 ## Vista previa y banner
 
-El formulario actualiza una tarjeta en tiempo real con título, descripción,
-categoría, precio, icono, estado y banner. No guarda automáticamente.
+El formulario actualiza una tarjeta en tiempo real con título,
+categoría, precio, icono, estado y banner (las tarjetas no muestran la descripción). No guarda automáticamente.
 
 El banner opcional usa el mismo editor del perfil, con proporción **1500 × 800**.
 Se admite imagen horizontal o vertical; se guarda únicamente el JPG normalizado

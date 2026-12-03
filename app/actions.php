@@ -113,7 +113,7 @@ function handle_action(): never
             $upload = is_array($_FILES['banner'] ?? null) ? $_FILES['banner'] : [];
             $newBanner = ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE ? store_image($upload, 'banner') : null;
             try {
-            $oldBanner = transaction(function () use ($id, $u, $titulo, $descripcion, $precio, $categoria, $estado, $icon, $newCategory, $professional, $removeBanner, $newBanner) {
+            [$oldBanner, $savedId] = transaction(function () use ($id, $u, $titulo, $descripcion, $precio, $categoria, $estado, $icon, $newCategory, $professional, $removeBanner, $newBanner) {
                 $old = $id ? service_owned($id, $u, true) : null;
                 $banner = $newBanner ?? ($removeBanner ? null : ($old['banner'] ?? null));
                 $owner = account_find('PROFESIONAL', $professional);
@@ -131,28 +131,43 @@ function handle_action(): never
                 if (!query("SELECT id_categoria FROM categorias WHERE id_categoria=? AND estado='ACTIVO'", [$categoria])->fetch()) throw new DomainException('Selecciona una categoría activa.');
                 if ($id) query('UPDATE servicios SET titulo=?, descripcion=?, precio=?, id_categoria=?, estado=?, icono=?, id_usuario_profesional=?, banner=? WHERE id_servicio=?', [$titulo, $descripcion, $precio, $categoria, $estado, $icon, $professional, $banner, $id]);
                 else query('INSERT INTO servicios (id_usuario_profesional, id_categoria, titulo, descripcion, precio, estado, icono, banner) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [$professional, $categoria, $titulo, $descripcion, $precio, $estado, $icon, $banner]);
-                audit('SERVICIO', $id ? "Servicio #$id actualizado" : 'Servicio creado');
-                return ($newBanner || $removeBanner) ? ($old['banner'] ?? null) : null;
+                $saved = $id ?: (int)db()->lastInsertId();
+                audit('SERVICIO', $id ? "Servicio #$id actualizado" : "Servicio #$saved creado");
+                return [($newBanner || $removeBanner) ? ($old['banner'] ?? null) : null, $saved];
             });
             } catch (Throwable $ex) { remove_stored_image($newBanner, 'banner'); throw $ex; }
             remove_stored_image($oldBanner, 'banner');
+            // Un servicio nuevo sin horarios no se puede solicitar: se lleva directo a crearlos.
+            if (!$id) { flash('Servicio publicado. Agrega su primer horario.'); redirect('horarios', ['id'=>$savedId]); }
             flash('Servicio guardado.'); redirect('servicios');
         case 'desactivar_servicio':
+        case 'activar_servicio':
             $u = require_role(['ADMIN','PROFESIONAL']); $id = post_id('id');
-            transaction(function () use ($u, $id) { service_owned($id, $u, true); query("UPDATE servicios SET estado='INACTIVO' WHERE id_servicio=?", [$id]); audit('SERVICIO', "Servicio #$id desactivado"); });
-            flash('Servicio desactivado; se conserva su historial.'); redirect('servicios');
+            $estado = $action === 'activar_servicio' ? 'ACTIVO' : 'INACTIVO';
+            transaction(function () use ($u, $id, $estado) { service_owned($id, $u, true); query('UPDATE servicios SET estado=? WHERE id_servicio=?', [$estado, $id]); audit('SERVICIO', "Servicio #$id " . ($estado === 'ACTIVO' ? 'reactivado' : 'desactivado')); });
+            flash($estado === 'ACTIVO' ? 'Servicio reactivado.' : 'Servicio desactivado; se conserva su historial.'); redirect('servicios');
         case 'horario':
             $u = require_role(['ADMIN','PROFESIONAL']); $id = post_id('servicio_id');
             $fecha = text('fecha', 10); $inicio = text('hora_inicio', 5); $fin = text('hora_fin', 5); $cupos = post_id('cupos');
+            $weeks = (int)(text('repetir', 2, false) ?: 1);
             $date = DateTimeImmutable::createFromFormat('!Y-m-d H:i', "$fecha $inicio");
             if (!$date || $date->format('Y-m-d H:i') !== "$fecha $inicio" || $date <= new DateTimeImmutable() || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D', $fin) || $fin <= $inicio || $cupos > 500) throw new DomainException('Usa una fecha futura, hora final posterior y entre 1 y 500 cupos.');
-            transaction(function () use ($u, $id, $fecha, $inicio, $fin, $cupos) {
+            if ($weeks < 1 || $weeks > 12) throw new DomainException('Puedes repetir un horario hasta 12 semanas.');
+            // Repetición semanal: misma hora cada semana; las fechas que chocan con otro horario se omiten.
+            [$created, $skipped] = transaction(function () use ($u, $id, $date, $inicio, $fin, $cupos, $weeks) {
                 service_owned($id, $u, true);
-                if (query("SELECT id_disponibilidad FROM disponibilidad WHERE id_servicio=? AND fecha=? AND estado='ACTIVO' AND hora_inicio < ? AND hora_fin > ?", [$id, $fecha, $fin, $inicio])->fetch()) throw new DomainException('El horario se superpone con otro de este servicio.');
-                query('INSERT INTO disponibilidad (id_servicio, fecha, hora_inicio, hora_fin, cupos_total, cupos_disponibles) VALUES (?, ?, ?, ?, ?, ?)', [$id, $fecha, $inicio, $fin, $cupos, $cupos]);
-                audit('HORARIO', "Horario creado para servicio #$id");
+                $created = 0; $skipped = 0;
+                for ($week = 0; $week < $weeks; $week++) {
+                    $day = $date->modify("+$week week")->format('Y-m-d');
+                    if (query("SELECT id_disponibilidad FROM disponibilidad WHERE id_servicio=? AND fecha=? AND estado='ACTIVO' AND hora_inicio < ? AND hora_fin > ?", [$id, $day, $fin, $inicio])->fetch()) { $skipped++; continue; }
+                    query('INSERT INTO disponibilidad (id_servicio, fecha, hora_inicio, hora_fin, cupos_total, cupos_disponibles) VALUES (?, ?, ?, ?, ?, ?)', [$id, $day, $inicio, $fin, $cupos, $cupos]);
+                    $created++;
+                }
+                if (!$created) throw new DomainException($weeks > 1 ? 'Todas las fechas se superponen con horarios existentes.' : 'El horario se superpone con otro de este servicio.');
+                audit('HORARIO', "$created horario(s) creado(s) para servicio #$id");
+                return [$created, $skipped];
             });
-            flash('Horario agregado.'); redirect('horarios', ['id'=>$id]);
+            flash(($created === 1 ? 'Horario agregado.' : "$created horarios agregados.") . ($skipped ? " $skipped se omitieron por superposición." : '')); redirect('horarios', ['id'=>$id]);
         case 'desactivar_horario':
             $u = require_role(['ADMIN','PROFESIONAL']); $id = post_id('id');
             $service = transaction(function () use ($u, $id) {

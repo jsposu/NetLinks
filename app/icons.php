@@ -69,6 +69,9 @@ function icon(string $name, string $class = ''): string
         'arrow'=>'<path d="M7 25 25 7M7 7h18v18"/>',
         'plus'=>'<path d="M16 5v22M5 16h22"/>',
         'menu'=>'<path d="M4 8h24M4 16h24M4 24h24"/>',
+        'clock'=>'<circle cx="16" cy="16" r="13"/><path d="M16 9v7l5 3"/>',
+        'edit'=>'<path d="m21 4 7 7-16 16H5v-7Zm-4 4 7 7"/>',
+        'eye'=>'<path d="M2 16s5-9 14-9 14 9 14 9-5 9-14 9S2 16 2 16Z"/><circle cx="16" cy="16" r="4"/>',
     ];
     return '<svg class="icon ' . e($class) . '" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . ($paths[$name] ?? $paths['briefcase']) . '</svg>';
 }

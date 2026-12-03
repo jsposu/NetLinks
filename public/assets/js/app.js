@@ -11,6 +11,9 @@ document.querySelectorAll('form[data-confirm]').forEach(form => {
     if (!window.confirm(form.dataset.confirm)) event.preventDefault();
   });
 });
+document.querySelectorAll('select[data-autosubmit]').forEach(select => {
+  select.addEventListener('change', () => select.form.submit());
+});
 const category = document.querySelector('#service-category');
 const newCategory = document.querySelector('#new-category-fields');
 if (category && newCategory) {

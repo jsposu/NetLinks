@@ -1,13 +1,12 @@
 <?php $appearance = appearance_for(user()); $presets = theme_presets(); ?>
 <div class="page-heading">
-    <div><span class="eyebrow">Ajustes / Apariencia</span><h1>A tu manera.</h1><p class="muted">Elige un tema o crea tu paleta. Vista previa instantánea, solo para ti.</p></div>
-    <?= icon('settings', 'heading-icon') ?>
+    <h1>Apariencia</h1>
 </div>
 <form method="post" id="appearance-form" class="appearance-layout" data-authenticated="<?= user() ? 'true' : 'false' ?>">
     <?= csrf() ?><input type="hidden" name="action" value="apariencia">
     <div>
         <section class="panel">
-            <div class="section-heading"><h2>Elige un ambiente</h2><span class="muted">3 oscuros · 3 claros</span></div>
+            <h2>Tema</h2>
             <?php foreach (['oscuro'=>'Temas oscuros','claro'=>'Temas claros'] as $mode=>$modeLabel): ?>
             <h3 class="theme-group-title"><?= e($modeLabel) ?></h3>
             <div class="theme-grid">
@@ -23,7 +22,7 @@
             <label class="theme-option custom-option"><input type="radio" name="preset" value="personalizado" <?= $appearance['preset'] === 'personalizado' ? 'checked' : '' ?>><?= icon('palette') ?><strong>Personalizado</strong><small>Una combinación completamente tuya.</small></label>
         </section>
         <section class="panel">
-            <h2>Ajusta los colores</h2><p class="muted">Cambiar un color activa el tema personalizado. Procura mantener un buen contraste entre texto y fondos.</p>
+            <h2>Colores</h2><?= info('Cambiar un color activa el tema personalizado. Mantén buen contraste entre texto y fondos.') ?>
             <div class="color-grid">
             <?php foreach (['acento'=>'Botones y enlaces','fondo'=>'Fondo de la página','superficie'=>'Tarjetas y formularios','texto'=>'Texto principal','borde'=>'Bordes','destacado'=>'Detalles y destacados'] as $key=>$label): ?>
                 <label class="color-control"><span><?= e($label) ?></span><input type="color" name="colores[<?= e($key) ?>]" data-color="<?= e($key) ?>" value="<?= e($appearance['colores'][$key]) ?>"><output data-color-value="<?= e($key) ?>"><?= e($appearance['colores'][$key]) ?></output></label>
@@ -37,7 +36,7 @@
     </div>
     <aside class="panel theme-preview">
         <span class="eyebrow">Vista previa</span><div class="preview-icon"><?= icon('computer') ?></div>
-        <h2>Menos ruido.<br>Más posibilidades.</h2><p class="muted">Así se ven tus tarjetas, textos y botones con esta paleta.</p>
-        <span class="badge activo">Disponible</span><hr><a class="button" href="<?= e(url()) ?>">Explorar servicios <?= icon('arrow') ?></a><p class="preview-note muted">No cambia la apariencia de otros usuarios ni el contenido de los servicios.</p>
+        <h2>Menos ruido.<br>Más posibilidades.</h2>
+        <span class="badge activo">Disponible</span><hr><a class="button" href="<?= e(url()) ?>">Explorar servicios <?= icon('arrow') ?></a>
     </aside>
 </form>

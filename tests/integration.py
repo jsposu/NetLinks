@@ -254,7 +254,7 @@ def main():
             pro.post('servicios','estado_usuario',id=secondid,tipo_usuario='CLIENTE',estado='INACTIVO')
             ensure(account('usuario_cliente','estado','segundo@netlinks.pa')=='ACTIVO','Profesional no puede desactivar cuentas')
             admin.post('usuarios','estado_usuario',id=secondid,tipo_usuario='CLIENTE',estado='INACTIVO')
-            ensure(account('usuario_cliente','estado','segundo@netlinks.pa')=='INACTIVO' and 'Ingresa a tu espacio' in second.request('panel')[1],'Desactivar cuenta invalida su sesión abierta')
+            ensure(account('usuario_cliente','estado','segundo@netlinks.pa')=='INACTIVO' and 'value="login"' in second.request('panel')[1],'Desactivar cuenta invalida su sesión abierta')
             admin.post('usuarios','estado_usuario',id=secondid,tipo_usuario='CLIENTE',estado='ACTIVO')
             ensure(account('usuario_cliente','estado','segundo@netlinks.pa')=='ACTIVO','ADMIN reactiva la cuenta')
             admin.post('usuarios','estado_usuario',id='1',tipo_usuario='ADMIN',estado='INACTIVO')

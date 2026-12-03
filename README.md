@@ -35,8 +35,10 @@ Se crean únicamente cuando la base está vacía. Las contraseñas son públicas
 
 Henry, Paul y Omar son ejemplos visuales, no cuentas de acceso.
 
-Los ejemplos solo aparecen al profesional al crear un servicio. El formulario
-incluye vista previa y banner con recorte; Perfil permite recortar la foto.
+El profesional crea servicios con **Nuevo servicio** (cabecera) y, al publicar,
+pasa directo a **Horarios**, que también está en el menú y permite repetir un
+horario cada semana. Los ejemplos solo aparecen al profesional en Mis servicios.
+El formulario incluye vista previa y banner con recorte; Perfil permite recortar la foto.
 El tema inicial es oscuro y se puede cambiar desde Ajustes.
 
 ## Instalación manual
