@@ -1,21 +1,21 @@
 /* Flujo simplificado: textos plegables, gestión de servicios y horarios. */
 
 /* Cajas de información que el usuario abre si lo necesita */
-.info { border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--soft) 45%, transparent); }
-.info > summary { display: flex; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer; color: var(--muted); font-size: .84rem; font-weight: 500; list-style: none; }
+.info { margin: 4px 0 10px; }
+.info > summary { display: inline-flex; align-items: center; gap: 7px; padding: 4px 0; cursor: pointer; color: var(--muted); font-size: .82rem; font-weight: 500; list-style: none; }
 .info > summary::-webkit-details-marker { display: none; }
-.info > summary::before { content: "i"; display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1px solid currentColor; border-radius: 50%; font: 600 .68rem/1 var(--font-sans); flex-shrink: 0; }
-.info > summary::after { content: "+"; margin-left: auto; font-size: 1rem; }
-.info[open] > summary::after { content: "–"; }
+/* Flecha pequeña que gira al abrir */
+.info > summary::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); flex-shrink: 0; }
+:root[data-motion="full"] .info > summary::before { transition: transform var(--motion-hover-duration) var(--motion-ease); }
+.info[open] > summary::before { transform: rotate(45deg); }
 .info > summary:hover { color: var(--primary); }
-.info > p, .info > textarea, .info > label, .info > .slot-row { margin: 0 14px 14px; }
-.info > p { color: var(--muted); font-size: .88rem; font-weight: 400; }
-.info > textarea { width: calc(100% - 28px); }
-.stack .info { margin-top: -6px; }
-.description-box { margin-bottom: 24px; background: var(--card-bg, var(--white)); }
-.description-box > summary { padding: 16px 20px; color: var(--wine); font-size: 1rem; font-weight: 600; }
-.description-box > summary::before { content: none; }
-.description-box > p { margin: 0 20px 20px; color: var(--wine); font-size: .95rem; }
+.info > p, .info > textarea, .info > label, .info > .slot-row { margin: 6px 0 4px 13px; }
+.info > p { padding-left: 12px; border-left: 2px solid var(--line); color: var(--muted); font-size: .88rem; font-weight: 400; }
+.info > textarea { width: calc(100% - 13px); }
+.stack .info { margin-top: -10px; }
+.description-box { margin-bottom: 24px; }
+.description-box > summary { color: var(--wine); font-size: .95rem; font-weight: 600; }
+.description-box > p { color: var(--wine); font-size: .95rem; }
 .access-note { margin-top: 20px; }
 
 /* Pasos */
@@ -88,7 +88,7 @@ label.check input { width: auto; margin: 0; }
 .slot-seats.full { color: var(--muted); }
 .slot-row form { margin: 0; }
 .past-slots { margin-top: 18px; }
-.past-slots .slot-row { padding: 10px 0; margin: 0 14px; font-size: .88rem; }
+.past-slots .slot-row { padding: 10px 0; font-size: .88rem; }
 
 /* Reserva */
 .slot-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; max-height: 330px; overflow-y: auto; margin: 0; padding: 2px; border: 0; min-width: 0; }
@@ -174,7 +174,7 @@ progress::-moz-progress-bar { background: var(--primary); border-radius: 999px; 
 .ticket-actions { gap: 8px; margin-left: auto; }
 .ticket .ticket-note { flex-basis: 100%; margin-left: 68px; }
 .cancelled-tickets { margin-top: 12px; }
-.cancelled-tickets .ticket { margin: 0 14px; }
+.cancelled-tickets .ticket { margin: 0 0 0 13px; }
 .slot-occupancy { display: flex; align-items: center; gap: 8px; }
 .slot-occupancy progress { width: 80px; }
 .slot-occupancy small { color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
