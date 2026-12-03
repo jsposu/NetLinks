@@ -81,3 +81,13 @@ NODE_PATH=/tmp/opencode/netlinks-browser/node_modules python3 tests/integration.
 Se comprueban valores exactos, orden, contraste 4.5:1 de textos y 3:1 de foco y
 controles, persistencia, migración de preferencias, errores JS/CSP y presentación
 móvil/tablet/escritorio. Se generan capturas `tema-<nombre>.png`.
+
+## Menú lateral
+
+La navegación es un menú lateral fijo (248 px) agrupado en secciones: Explorar, Mi actividad, Mi trabajo (profesional), Administración (solo ADMIN) y Cuenta. Al pie están la tarjeta del usuario (enlaza a Mi perfil), el interruptor claro/oscuro y Cerrar sesión.
+
+- **Marco con contraste** (predeterminado): menú y barra superior comparten un color oscuro (`--shell`, azul marino teñido con el acento) y el contenido va en un panel redondeado. En modo oscuro el marco es más oscuro que el contenido. En **Ajustes → Menú** se elige el estilo **Plano** (`data-frame="plain"`), guardado en la cookie `netlinks-frame`.
+- **Contraer/expandir**: el botón de la barra superior alterna `data-sidebar="collapsed"` (72 px, solo iconos con `title`). El estado se guarda en la cookie `netlinks-sidebar` y PHP lo escribe en `<html>` desde el primer render, sin parpadeo.
+- **Claro/oscuro**: el interruptor cambia al tema pareja (Midnight Blue ↔ Cloud Blue, Graphite Teal ↔ Warm Stone, Deep Violet ↔ Soft Lavender). Con cuenta se guarda en segundo plano; como visitante, en este navegador.
+- **Responsive**: hasta 900 px el menú queda siempre contraído; hasta 640 px pasa a una barra horizontal de iconos arriba.
+- Estilos en `public/assets/css/sidebar.css`, iconos en `ui_icon()` (`app/icons.php`) y comportamiento en `app.js`/`themes.js`, sin estilos ni scripts en línea (CSP).

@@ -22,6 +22,15 @@
             <label class="theme-option custom-option"><input type="radio" name="preset" value="personalizado" <?= $appearance['preset'] === 'personalizado' ? 'checked' : '' ?>><?= icon('palette') ?><strong>Personalizado</strong><?= info('Una combinación completamente tuya.', 'Descripción') ?></label>
         </section>
         <section class="panel">
+            <h2>Menú</h2>
+            <?php $frame = ($_COOKIE['netlinks-frame'] ?? '') === 'plain' ? 'plain' : 'contrast'; ?>
+            <fieldset class="frame-picker"><legend class="sr-only">Estilo del menú</legend>
+                <label class="theme-option"><input type="radio" name="marco" value="contrast" <?= $frame === 'contrast' ? 'checked' : '' ?>><span class="frame-sample contrast" aria-hidden="true"><span></span><span></span></span><strong>Marco con contraste</strong></label>
+                <label class="theme-option"><input type="radio" name="marco" value="plain" <?= $frame === 'plain' ? 'checked' : '' ?>><span class="frame-sample plain" aria-hidden="true"><span></span><span></span></span><strong>Plano</strong></label>
+            </fieldset>
+            <?= info('El marco con contraste rodea el contenido con el color oscuro del menú. El estilo plano usa los colores del tema sin marco. Se aplica al instante en este navegador.') ?>
+        </section>
+        <section class="panel">
             <h2>Colores</h2><?= info('Cambiar un color activa el tema personalizado. Mantén buen contraste entre texto y fondos.') ?>
             <div class="color-grid">
             <?php foreach (['acento'=>'Botones y enlaces','fondo'=>'Fondo de la página','superficie'=>'Tarjetas y formularios','texto'=>'Texto principal','borde'=>'Bordes','destacado'=>'Detalles y destacados'] as $key=>$label): ?>

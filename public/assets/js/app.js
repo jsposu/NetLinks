@@ -1,10 +1,15 @@
 'use strict';
-const toggle = document.querySelector('.menu-toggle');
-const navigation = document.querySelector('#navigation');
-toggle?.addEventListener('click', () => {
-  const expanded = toggle.getAttribute('aria-expanded') === 'true';
-  toggle.setAttribute('aria-expanded', String(!expanded));
-  navigation.classList.toggle('is-open', !expanded);
+// Menú lateral: el estado se guarda en una cookie para que PHP lo pinte desde el primer render.
+const sidebarToggle = document.querySelector('[data-sidebar-toggle]');
+sidebarToggle?.addEventListener('click', () => {
+  const root = document.documentElement;
+  const collapsed = root.dataset.sidebar !== 'collapsed';
+  root.dataset.sidebar = collapsed ? 'collapsed' : 'expanded';
+  document.cookie = `netlinks-sidebar=${root.dataset.sidebar}; path=/; max-age=31536000; SameSite=Lax`;
+  const label = collapsed ? 'Expandir menú' : 'Contraer menú';
+  sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+  sidebarToggle.setAttribute('aria-label', label);
+  sidebarToggle.title = label;
 });
 document.querySelectorAll('form[data-confirm]').forEach(form => {
   form.addEventListener('submit', event => {

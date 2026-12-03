@@ -72,7 +72,14 @@ function handle_action(): never
                 account_update($u, ['tema_preferencias'=>json_encode($appearance, JSON_THROW_ON_ERROR)]);
                 audit('APARIENCIA', 'Preferencias de tema actualizadas');
             });
-            flash('Apariencia guardada en tu cuenta.'); redirect('ajustes');
+            $frame = text('marco', 10, false);
+            if (in_array($frame, ['contrast','plain'], true)) setcookie('netlinks-frame', $frame, ['expires'=>time()+31536000, 'path'=>'/', 'samesite'=>'Lax']);
+            // El interruptor del menú guarda en segundo plano (silencioso) o vuelve a la página actual.
+            if (text('silencioso', 1, false) === '1') { http_response_code(204); exit; }
+            global $pages;
+            $back = text('volver', 30, false);
+            flash('Apariencia guardada en tu cuenta.'); $backId = (int)text('volver_id', 10, false);
+            redirect(isset($pages[$back]) ? $back : 'ajustes', isset($pages[$back]) && $backId > 0 ? ['id'=>$backId] : []);
         case 'demos':
             $u = require_role(['ADMIN','PROFESIONAL']);
             $visible = text('mostrar', 1);

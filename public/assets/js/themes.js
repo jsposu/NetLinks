@@ -62,9 +62,44 @@
     apply(current);
   } catch { return; }
 
+  function store(value) {
+    try { localStorage.setItem(storageKey, JSON.stringify(value)); return true; } catch { return false; }
+  }
   document.addEventListener('DOMContentLoaded', () => {
+    // Interruptor claro/oscuro del menú lateral: cambia al tema pareja sin recargar.
+    const switcher = document.querySelector('[data-theme-switch]');
+    if (switcher) {
+      const pairs = JSON.parse(switcher.dataset.pairs || '{}');
+      const button = switcher.querySelector('[role="switch"]');
+      const sync = () => {
+        const dark = root.dataset.mode === 'dark';
+        button.setAttribute('aria-checked', String(dark));
+        switcher.elements.preset.value = pairs[current.preset] || (dark ? 'cloud-blue' : defaultTheme);
+      };
+      sync();
+      switcher.addEventListener('submit', event => {
+        event.preventDefault();
+        const next = switcher.elements.preset.value;
+        if (!Object.hasOwn(presets, next)) return;
+        current = { preset: next, colores: { ...presets[next].colores } };
+        apply(current);
+        if (authenticated) {
+          const data = new FormData(switcher);
+          data.set('silencioso', '1');
+          fetch(switcher.action || location.href, { method: 'POST', body: data, credentials: 'same-origin' }).catch(() => {});
+        } else store(current);
+        sync();
+        document.dispatchEvent(new CustomEvent('appearance:changed'));
+      });
+    }
+    // Estilo del marco: contraste o plano. Se guarda en cookie y PHP lo aplica al cargar.
+    document.querySelectorAll('[name="marco"]').forEach(radio => radio.addEventListener('change', () => {
+      root.dataset.frame = radio.value;
+      document.cookie = `netlinks-frame=${radio.value}; path=/; max-age=31536000; SameSite=Lax`;
+    }));
     const form = document.querySelector('#appearance-form');
     if (!form) return;
+    document.addEventListener('appearance:changed', () => updateControls());
     const status = document.querySelector('#appearance-status');
     const warning = document.querySelector('#contrast-message');
     function updateControls() {
@@ -98,12 +133,7 @@
     form.addEventListener('submit', event => {
       if (authenticated) return; // PHP valida y guarda las preferencias de cuentas autenticadas.
       event.preventDefault();
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(current));
-        status.textContent = 'Apariencia guardada en este navegador.';
-      } catch {
-        status.textContent = 'El navegador bloquea el almacenamiento. La vista previa funciona, pero no se pudo guardar.';
-      }
+      status.textContent = store(current) ? 'Apariencia guardada en este navegador.' : 'El navegador bloquea el almacenamiento. La vista previa funciona, pero no se pudo guardar.';
     });
     updateControls();
   });

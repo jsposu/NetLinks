@@ -1,17 +1,28 @@
 <?php
 try { $me = user(); } catch (Throwable) { $me = null; }
-$nav = ['catalogo'=>'Explorar servicios'];
-if ($me) {
-    $nav += ['panel'=>'Mi espacio', 'solicitudes'=>'Solicitudes'];
-    if ($me['rol'] === 'PROFESIONAL') $nav += ['servicios'=>'Mis servicios', 'horarios'=>'Horarios'];
-    if ($me['rol'] === 'ADMIN') $nav['servicios'] = 'Servicios';
-    if ($me['rol'] === 'ADMIN') $nav += ['usuarios'=>'Gestión de Usuarios','categorias'=>'Categorías','resenas'=>'Reseñas','reportes'=>'Reportes'];
-    if (!empty($me['password_temporal'])) $nav = ['perfil'=>'Cambiar contraseña temporal'];
+// Menú lateral agrupado por secciones. Cada elemento: [página, etiqueta, icono, parámetros].
+$temporary = !empty($me['password_temporal']);
+$groups = [];
+if ($temporary) {
+    $groups['Cuenta'] = [['perfil','Cambiar contraseña','login',[]]];
+} else {
+    $groups['Explorar'] = [['catalogo','Explorar servicios','compass',[]]];
+    if ($me) $groups['Mi actividad'] = [['panel','Mi espacio','home',[]], ['solicitudes', $me['rol'] === 'CLIENTE' ? 'Mis solicitudes' : 'Solicitudes','inbox',[]]];
+    if ($me && $me['rol'] === 'PROFESIONAL') $groups['Mi trabajo'] = [['servicios','Mis servicios','briefcase',[]], ['horarios','Horarios','clock',[]], ['servicios','Nuevo servicio','plus',['nuevo'=>1]]];
+    if ($me && $me['rol'] === 'ADMIN') $groups['Administración'] = [['servicios','Servicios','grid',[]], ['usuarios','Gestión de Usuarios','users',[]], ['categorias','Categorías','tag',[]], ['resenas','Reseñas','star',[]], ['reportes','Reportes','chart',[]]];
+    $groups['Cuenta'] = $me ? [['ajustes','Apariencia','palette',[]]] : [['login','Ingresar','login',[]], ['registro','Crear cuenta','user-plus',[]], ['ajustes','Apariencia','palette',[]]];
 }
+// Elemento activo: tickets pertenece a Horarios; "Nuevo servicio" solo con ?nuevo.
+$isNew = $page === 'servicios' && isset($_GET['nuevo']);
+$active = fn(array $item): bool => $item[3] ? ($isNew && $item[0] === 'servicios') : (($page === $item[0] && !($isNew && $me && $me['rol'] === 'PROFESIONAL')) || ($page === 'tickets' && $item[0] === 'horarios'));
 $initialAppearance = appearance_for($me);
+$sidebar = ($_COOKIE['netlinks-sidebar'] ?? '') === 'collapsed' ? 'collapsed' : 'expanded';
+$frame = ($_COOKIE['netlinks-frame'] ?? '') === 'plain' ? 'plain' : 'contrast';
+$counterpart = theme_counterpart($initialAppearance);
+$roleNames = ['ADMIN'=>'Administrador','PROFESIONAL'=>'Profesional','CLIENTE'=>'Cliente'];
 ?>
 <!doctype html>
-<html lang="es" data-theme="<?= e($initialAppearance['preset']) ?>" data-mode="<?= e(theme_mode($initialAppearance)) ?>" data-default-theme="<?= e(DEFAULT_THEME) ?>" data-legacy-themes="<?= e(json_encode(LEGACY_THEMES)) ?>" data-user="<?= (int)($me['id'] ?? 0) ?>" data-appearance="<?= e(json_encode($initialAppearance)) ?>" data-presets="<?= e(json_encode(theme_presets())) ?>">
+<html lang="es" data-theme="<?= e($initialAppearance['preset']) ?>" data-mode="<?= e(theme_mode($initialAppearance)) ?>" data-default-theme="<?= e(DEFAULT_THEME) ?>" data-legacy-themes="<?= e(json_encode(LEGACY_THEMES)) ?>" data-user="<?= (int)($me['id'] ?? 0) ?>" data-appearance="<?= e(json_encode($initialAppearance)) ?>" data-presets="<?= e(json_encode(theme_presets())) ?>" data-sidebar="<?= e($sidebar) ?>" data-frame="<?= e($frame) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -23,6 +34,7 @@ $initialAppearance = appearance_for($me);
     <link rel="stylesheet" href="assets/css/design.css">
     <link rel="stylesheet" href="assets/css/images.css">
     <link rel="stylesheet" href="assets/css/ux.css">
+    <link rel="stylesheet" href="assets/css/sidebar.css">
     <script src="assets/js/themes.js"></script>
     <script src="assets/js/motion.js"></script>
     <script src="assets/js/app.js" defer></script>
@@ -31,28 +43,45 @@ $initialAppearance = appearance_for($me);
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
-<header class="site-header">
-    <div class="shell header-inner">
-        <a class="brand" href="<?= e(url()) ?>" aria-label="NetLinks, inicio"><span class="brand-icon"><?= icon('arrow') ?></span><span>NetLinks</span></a>
-        <button class="menu-toggle icon-button secondary" type="button" aria-label="Abrir menú" aria-controls="navigation" aria-expanded="false"><?= icon('menu') ?></button>
-        <nav id="navigation" aria-label="Navegación principal">
-            <?php foreach ($nav as $key=>$label): ?><a <?= $page === $key || ($page === 'tickets' && $key === 'horarios') ? 'aria-current="page"' : '' ?> href="<?= e(url($key)) ?>"><?= e($label) ?></a><?php endforeach ?>
-        </nav>
-        <div class="account-nav">
-        <?php if (empty($me['password_temporal'])): ?>
-            <a class="icon-button settings-link <?= $page === 'ajustes' ? 'current' : '' ?>" href="<?= e(url('ajustes')) ?>" aria-label="Ajustes de apariencia" title="Ajustes de apariencia"><?= icon('settings') ?><span class="settings-label">Ajustes</span></a>
-        <?php endif ?>
-        <?php if ($me && empty($me['password_temporal']) && $me['rol'] === 'PROFESIONAL'): ?>
-            <a class="button small new-service-link" href="<?= e(url('servicios', ['nuevo'=>1])) ?>" aria-label="Nuevo servicio"><?= icon('plus') ?><span>Nuevo servicio</span></a>
-        <?php endif ?>
+<aside class="sidebar" id="sidebar">
+    <a class="side-brand" href="<?= e(url()) ?>" title="NetLinks" aria-label="NetLinks, inicio"><span class="side-logo"><?= ui_icon('arrow') ?></span><span class="side-label">NetLinks</span></a>
+    <nav class="side-nav" aria-label="Principal">
+        <?php foreach ($groups as $section=>$items): ?>
+        <p class="side-section"><span><?= e($section) ?></span></p>
+        <ul>
+            <?php foreach ($items as $item): ?>
+            <li><a class="side-link" href="<?= e(url($item[0], $item[3])) ?>" title="<?= e($item[1]) ?>" <?= $active($item) ? 'aria-current="page"' : '' ?>><?= ui_icon($item[2]) ?><span class="side-label"><?= e($item[1]) ?></span></a></li>
+            <?php endforeach ?>
+        </ul>
+        <?php endforeach ?>
+    </nav>
+    <div class="side-foot">
         <?php if ($me): ?>
-            <a class="avatar" href="<?= e(url('perfil')) ?>" title="Mi perfil" aria-label="Mi perfil"><?= avatar_markup($me, 'avatar-content') ?></a>
-            <form method="post"><?= csrf() ?><input type="hidden" name="action" value="logout"><button class="text-button">Salir</button></form>
-        <?php else: ?>
-            <a class="login-link" href="<?= e(url('login')) ?>">Ingresar</a><a class="button small" href="<?= e(url('registro')) ?>">Crear cuenta <span>↗</span></a>
+        <a class="side-user" href="<?= e(url('perfil')) ?>" title="Mi perfil · <?= e($me['nombre'] . ' ' . $me['apellido']) ?>" <?= $page === 'perfil' ? 'aria-current="page"' : '' ?>>
+            <?= avatar_markup($me, 'side-avatar') ?>
+            <span class="side-user-text side-label"><strong><?= e($me['nombre'] . ' ' . $me['apellido']) ?></strong><small><?= e($roleNames[$me['rol']] ?? $me['rol']) ?></small></span>
+        </a>
         <?php endif ?>
+        <div class="side-tools">
+            <form method="post" class="theme-switch-form" data-theme-switch data-pairs="<?= e(json_encode(THEME_PAIRS)) ?>">
+                <?= csrf() ?><input type="hidden" name="action" value="apariencia"><input type="hidden" name="preset" value="<?= e($counterpart) ?>"><input type="hidden" name="volver" value="<?= e($page) ?>"><input type="hidden" name="volver_id" value="<?= e(max(0, (int)($_GET['id'] ?? 0))) ?>">
+                <button type="submit" class="theme-switch" role="switch" aria-checked="<?= theme_mode($initialAppearance) === 'dark' ? 'true' : 'false' ?>" aria-label="Modo oscuro" title="Cambiar entre claro y oscuro">
+                    <span class="switch-track" aria-hidden="true"><span class="switch-thumb"><?= ui_icon('sun', 'ui-icon sun') ?><?= ui_icon('moon', 'ui-icon moon') ?></span></span><span class="side-label switch-text">Modo oscuro</span>
+                </button>
+            </form>
+            <?php if ($me): ?>
+            <form method="post"><?= csrf() ?><input type="hidden" name="action" value="logout"><button class="side-icon-button" aria-label="Cerrar sesión" title="Cerrar sesión"><?= ui_icon('logout') ?></button></form>
+            <?php endif ?>
         </div>
     </div>
+</aside>
+<div class="app-main">
+<header class="topbar">
+    <button type="button" class="side-toggle" data-sidebar-toggle aria-controls="sidebar" aria-expanded="<?= $sidebar === 'expanded' ? 'true' : 'false' ?>" aria-label="<?= $sidebar === 'expanded' ? 'Contraer menú' : 'Expandir menú' ?>" title="<?= $sidebar === 'expanded' ? 'Contraer menú' : 'Expandir menú' ?>"><?= ui_icon('panel') ?></button>
+    <span class="topbar-title"><?= e($title) ?></span>
+    <?php if ($me && !$temporary && $me['rol'] === 'PROFESIONAL'): ?>
+    <a class="button small new-service-link" href="<?= e(url('servicios', ['nuevo'=>1])) ?>" aria-label="Nuevo servicio"><?= icon('plus') ?><span>Nuevo servicio</span></a>
+    <?php endif ?>
 </header>
 <div class="content-area">
 <main id="contenido" class="shell main">
@@ -61,8 +90,9 @@ $initialAppearance = appearance_for($me);
 <?php endif ?>
 <?= $content ?>
 </main>
+<footer class="site-footer"><div class="shell footer-inner"><p>NetLinks · Proyecto académico · UTP · FISC · <?= e(date('Y')) ?></p><div class="footer-preferences"><label class="motion-control" for="motion-preference">Movimiento<select id="motion-preference"><option value="system">Según tu sistema</option><option value="reduced">Reducido</option><option value="off">Sin animaciones</option></select></label><span class="sr-only" id="motion-status" role="status"></span></div></div></footer>
 </div>
-<footer class="site-footer"><div class="shell footer-inner"><div><a class="brand footer-brand" href="<?= e(url()) ?>">NetLinks</a></div><p>Proyecto académico · UTP · FISC · <?= e(date('Y')) ?></p><div class="footer-preferences"><a href="<?= e(url('ajustes')) ?>">Apariencia →</a><label class="motion-control" for="motion-preference">Movimiento<select id="motion-preference"><option value="system">Según tu sistema</option><option value="reduced">Reducido</option><option value="off">Sin animaciones</option></select></label><span class="sr-only" id="motion-status" role="status"></span></div></div></footer>
+</div>
 <?php if ($me && in_array($page, ['perfil','servicios'], true)) require ROOT . '/views/image-editor.php'; ?>
 </body>
 </html>

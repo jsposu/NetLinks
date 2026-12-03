@@ -71,3 +71,14 @@ function appearance_for(?array $account): array
     } catch (DomainException) { /* Preferencias inválidas vuelven al predeterminado. */ }
     return validate_appearance(['preset'=>DEFAULT_THEME]);
 }
+
+// Pareja claro/oscuro de cada tema, para el interruptor del menú lateral.
+const THEME_PAIRS = [
+    'midnight-blue'=>'cloud-blue', 'cloud-blue'=>'midnight-blue',
+    'graphite-teal'=>'warm-stone', 'warm-stone'=>'graphite-teal',
+    'deep-violet'=>'soft-lavender', 'soft-lavender'=>'deep-violet',
+];
+function theme_counterpart(array $appearance): string
+{
+    return THEME_PAIRS[$appearance['preset']] ?? (theme_mode($appearance) === 'dark' ? 'cloud-blue' : DEFAULT_THEME);
+}
