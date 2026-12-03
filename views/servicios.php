@@ -79,7 +79,7 @@ $professionals = $u['rol'] === 'ADMIN' ? query("SELECT id_usuario_profesional, n
                 <label>Precio ($)<input type="number" name="precio" min="0" max="99999999.99" step="0.01" value="<?= e($edit['precio'] ?? '') ?>" placeholder="0.00" required></label>
             </div>
             <details id="new-category-fields" class="inline-category">
-                <summary>+ Nueva categoría</summary>
+                <summary>Nueva categoría</summary>
                 <label>Nombre<input name="nueva_categoria" maxlength="80" placeholder="Ej. Fotografía"></label>
                 <?= info('Se crea al guardar el servicio. Si ya existe activa, se reutiliza. Solo el administrador puede editarla o desactivarla.') ?>
             </details>

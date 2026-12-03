@@ -3,11 +3,13 @@
 /* Cajas de información que el usuario abre si lo necesita */
 .info { margin: 4px 0 10px; }
 .info > summary { display: inline-flex; align-items: center; gap: 7px; padding: 4px 0; cursor: pointer; color: var(--muted); font-size: .82rem; font-weight: 500; list-style: none; }
-.info > summary::-webkit-details-marker { display: none; }
-/* Flecha pequeña que gira al abrir */
-.info > summary::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); flex-shrink: 0; }
-:root[data-motion="full"] .info > summary::before { transition: transform var(--motion-hover-duration) var(--motion-ease); }
-.info[open] > summary::before { transform: rotate(45deg); }
+/* Todos los desplegables usan la misma flecha pequeña que gira al abrir */
+details > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 9px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(-45deg); flex-shrink: 0; vertical-align: middle; }
+:root[data-motion="full"] details > summary::before { transition: transform var(--motion-hover-duration) var(--motion-ease); }
+details[open] > summary::before { transform: translateY(-3px) rotate(45deg); }
+.info > summary::before, .demo-details > summary::before { margin-right: 2px; }
 .info > summary:hover { color: var(--primary); }
 .info > p, .info > textarea, .info > label, .info > .slot-row { margin: 6px 0 4px 13px; }
 .info > p { padding-left: 12px; border-left: 2px solid var(--line); color: var(--muted); font-size: .88rem; font-weight: 400; }
@@ -61,8 +63,7 @@
 .demo-details > summary small { font-size: .8rem; font-weight: 400; }
 .demo-details > summary { list-style: none; }
 .demo-details > summary::-webkit-details-marker { display: none; }
-.demo-details > summary::after { content: "+"; margin-left: auto; color: var(--muted); font-weight: 400; }
-.demo-details[open] > summary::after { content: "–"; }
+
 .demo-details[open] > summary { margin-bottom: 16px; }
 .demo-toggle { margin-top: 16px; }
 
@@ -193,3 +194,10 @@ progress::-moz-progress-bar { background: var(--primary); border-radius: 999px; 
   .ticket .ticket-note { margin-left: 0; }
   .ticket-actions { margin-left: 0; }
 }
+
+/* Descripciones de temas dentro de la tarjeta seleccionable */
+.theme-option .info { margin: 2px 0 0; }
+.theme-option .info > summary { font-size: .72rem; padding: 2px 0; }
+.theme-option .info > p { font-size: .74rem; margin-left: 4px; padding-left: 8px; }
+.inline-category { padding: 0; border: 0; margin-top: -8px; }
+.inline-category > summary, .review-form > summary { font-size: .85rem; }

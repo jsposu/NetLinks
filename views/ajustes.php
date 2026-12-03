@@ -14,12 +14,12 @@
                 <label class="theme-option">
                     <input type="radio" name="preset" value="<?= e($key) ?>" <?= $appearance['preset'] === $key ? 'checked' : '' ?>>
                     <span class="theme-sample theme-<?= e($key) ?>" aria-hidden="true"><span></span><span></span><span></span></span>
-                    <strong><?= e($preset['nombre']) ?></strong><small><?= e($preset['descripcion']) ?></small>
+                    <strong><?= e($preset['nombre']) ?></strong><?= info($preset['descripcion'], 'Descripción') ?>
                 </label>
             <?php endforeach ?>
             </div>
             <?php endforeach ?>
-            <label class="theme-option custom-option"><input type="radio" name="preset" value="personalizado" <?= $appearance['preset'] === 'personalizado' ? 'checked' : '' ?>><?= icon('palette') ?><strong>Personalizado</strong><small>Una combinación completamente tuya.</small></label>
+            <label class="theme-option custom-option"><input type="radio" name="preset" value="personalizado" <?= $appearance['preset'] === 'personalizado' ? 'checked' : '' ?>><?= icon('palette') ?><strong>Personalizado</strong><?= info('Una combinación completamente tuya.', 'Descripción') ?></label>
         </section>
         <section class="panel">
             <h2>Colores</h2><?= info('Cambiar un color activa el tema personalizado. Mantén buen contraste entre texto y fondos.') ?>
