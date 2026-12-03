@@ -1,0 +1,231 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>NetLinks · Documento final</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm; }
+@page :first { margin: 0; }
+* { box-sizing: border-box; }
+body { font: 10.6pt/1.55 -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #1e293b; margin: 0; }
+h1, h2, h3 { color: #0c2232; letter-spacing: -.01em; line-height: 1.2; }
+h2 { font-size: 18pt; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 2px solid #2563EB; break-after: avoid; }
+h3 { font-size: 12pt; margin: 16px 0 6px; break-after: avoid; }
+p { margin: 0 0 8px; }
+section { break-before: page; }
+.cover { height: 297mm; padding: 34mm 22mm; color: #fff; background: linear-gradient(160deg, #0c2232 0%, #12345a 55%, #2563EB 140%); display: flex; flex-direction: column; break-after: page; }
+.cover .logo { width: 54px; height: 54px; border-radius: 14px; background: #60A5FA; display: grid; place-items: center; margin-bottom: 26px; }
+.cover h1 { color: #fff; font-size: 40pt; margin: 0; }
+.cover .sub { font-size: 16pt; color: #bfdbfe; margin: 6px 0 28px; }
+.cover .tag { display: inline-block; padding: 6px 14px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; font-size: 11pt; }
+.cover .meta { margin-top: auto; font-size: 10.5pt; color: #dbeafe; }
+.cover .team { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; margin: 16px 0 22px; }
+.cover .team b { color: #fff; display: block; font-size: 11.5pt; }
+.toc ol { columns: 2; padding-left: 18px; } .toc li { margin: 4px 0; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 9.4pt; break-inside: auto; }
+th, td { text-align: left; vertical-align: top; padding: 5px 7px; border-bottom: 1px solid #e2e8f0; }
+th { background: #eff6ff; color: #0c2232; font-weight: 700; }
+tr { break-inside: avoid; }
+code { font: 8.8pt ui-monospace, SFMono-Regular, Menlo, monospace; background: #f1f5f9; padding: 1px 4px; border-radius: 4px; }
+pre { font: 8.6pt/1.45 ui-monospace, Menlo, monospace; background: #0c2232; color: #e2e8f0; padding: 10px 12px; border-radius: 8px; white-space: pre-wrap; break-inside: avoid; }
+.note { background: #eff6ff; border-left: 4px solid #2563EB; padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 10px 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.card { border: 1px solid #dbeafe; border-radius: 10px; padding: 10px 12px; break-inside: avoid; }
+.card h3 { margin-top: 0; }
+.card ul, .card p { margin: 0; } .card ul { padding-left: 16px; }
+.flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; }
+.flow span { background: #0c2232; color: #fff; border-radius: 999px; padding: 4px 11px; font-size: 9.2pt; }
+.flow i { color: #2563EB; font-style: normal; font-weight: 700; }
+.er { width: 100%; height: auto; margin: 6px 0; }
+.gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+figure { margin: 0; break-inside: avoid; }
+figure img { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; display: block; }
+figure.mobile img { width: 55%; margin: auto; }
+figcaption { font-size: 8.8pt; color: #475569; margin-top: 4px; }
+.ok { color: #15803d; font-weight: 700; }
+ul { margin: 4px 0 8px; padding-left: 18px; } li { margin: 2px 0; }
+</style></head><body>
+
+<div class="cover">
+  <div class="logo"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0c2232" stroke-width="2.4" stroke-linecap="round"><path d="M6 18 18 6M8 6h10v10"/></svg></div>
+  <h1>NetLinks</h1>
+  <div class="sub">Portal de servicios profesionales</div>
+  <div><span class="tag">Documento final del proyecto</span></div>
+  <div class="meta">
+    <div class="team">
+      <div><b>Joseph Gantes</b>Backend · lógica de negocio y roles</div>
+      <div><b>Henry Ramirez</b>Base de datos y seguridad</div>
+      <div><b>Omar Herrera</b>Frontend y diseño adaptable</div>
+      <div><b>Paul Zerpa</b>Documentación y pruebas</div>
+    </div>
+    Universidad Tecnológica de Panamá · Facultad de Ingeniería de Sistemas Computacionales<br>
+    Desarrollo Web · Profesor: Giovani A. Sánchez · Diciembre de 2026<br>
+    Repositorio: github.com/jsposu/NetLinks
+  </div>
+</div>
+
+<div class="toc"><h2>Contenido</h2><ol>
+<li>Introducción</li><li>Análisis del problema</li><li>Modelo entidad–relación final</li><li>Estructura del sistema</li>
+<li>Roles y módulos</li><li>Capturas del funcionamiento</li><li>Controles de seguridad</li><li>Reflexiones finales</li><li>Anexo: instalación, cuentas y pruebas</li></ol>
+<h3>Resumen</h3>
+<p><b>NetLinks</b> es una aplicación web en PHP 8.2 y MySQL/MariaDB que conecta a profesionales independientes con sus clientes. El profesional publica servicios con precio, categoría y horarios con cupos; el cliente busca, elige un horario y recibe un <b>ticket numerado</b>; el profesional acepta, atiende o cancela, y el cliente puede reseñar. Un administrador supervisa usuarios, categorías, reseñas, reportes y bitácora. El sistema aplica sentencias preparadas, contraseñas con bcrypt, CSRF, escape de salida, control de rol en capas, bloqueo por fuerza bruta, transacciones para los cupos y notificaciones dentro de la plataforma.</p>
+<div class="grid2">
+<div class="card"><h3>En cifras</h3><ul><li>3 roles: ADMIN, PROFESIONAL (gestor) y CLIENTE (usuario)</li><li>10 tablas InnoDB + 1 vista</li><li>3 CRUD completos + módulo transaccional de tickets</li><li>123 comprobaciones de integración automáticas</li><li>27 pruebas de seguridad con evidencia</li></ul></div>
+<div class="card"><h3>Tecnologías</h3><ul><li>PHP 8.2 (sin frameworks), PDO, sesiones</li><li>MySQL/MariaDB de XAMPP, InnoDB, utf8mb4</li><li>HTML, CSS y JavaScript propios, sin dependencias</li><li>Instalador en Python 3 sin paquetes externos</li></ul></div>
+</div>
+</div>
+
+<section><h2>1. Introducción</h2>
+<p>Este documento describe la versión final de NetLinks, desarrollada para el curso de Desarrollo Web de la UTP a partir de la propuesta del Entregable 1. Recoge el problema que atiende el sistema, su modelo de datos definitivo, la arquitectura, las funciones de cada rol, capturas del sistema en funcionamiento, los controles de seguridad con sus evidencias y las conclusiones del equipo.</p>
+<p>El proyecto se construyó en cuatro etapas: propuesta y diseño (16 nov), prototipo inicial (23 nov), versión avanzada con seguridad (30 nov) y versión final (semana del 7 dic). En la versión final se añadieron la gestión de cupos como tickets, la moderación y respuesta de reseñas, las notificaciones con recordatorios configurables, un menú lateral para los roles de gestión y una revisión completa de la experiencia de usuario.</p>
+<h3>Objetivos</h3>
+<ul><li>Centralizar la oferta de servicios profesionales con precios, horarios y cupos reales.</li>
+<li>Permitir reservar un horario sin sobrecupos, con estados visibles para ambas partes.</li>
+<li>Construir reputación mediante reseñas verificadas de atenciones completadas.</li>
+<li>Aplicar controles de seguridad comprobables en cada capa.</li></ul>
+</section>
+
+<section><h2>2. Análisis del problema</h2>
+<h3>Necesidad detectada</h3>
+<p>Los profesionales independientes —técnicos, traductores, diseñadores, entrenadores, tutores— ofrecen sus servicios por redes sociales y mensajes sueltos. No existe un lugar único donde mostrar precios, horarios y disponibilidad real; los clientes no pueden comparar opciones ni confiar en la reputación de quien contratan, y las solicitudes se pierden o se duplican porque nadie les da seguimiento.</p>
+<div class="grid2">
+<div class="card"><h3>Problemas</h3><ul><li>Información dispersa y desactualizada.</li><li>Doble reserva de un mismo espacio.</li><li>Sin seguimiento del estado de la cita.</li><li>Reputación no verificable.</li><li>Olvidos de citas por falta de recordatorios.</li></ul></div>
+<div class="card"><h3>Solución</h3><ul><li>Catálogo con búsqueda y categorías.</li><li>Horarios con cupos descontados en transacción.</li><li>Tickets numerados con estados.</li><li>Reseñas solo de atenciones completadas.</li><li>Notificaciones y recordatorios.</li></ul></div>
+</div>
+<h3>Público objetivo</h3>
+<p><b>Profesionales independientes</b> que necesitan publicar y organizar su agenda, y <b>personas o pymes</b> que buscan contratarlos. Un <b>administrador</b> de la plataforma garantiza la calidad (aprobación de profesionales y moderación).</p>
+<h3>Requisitos funcionales principales</h3>
+<table><tr><th>Requisito</th><th>Cómo se cumple</th></tr>
+<tr><td>Autenticación y roles</td><td>Login con bloqueo, contraseña temporal obligatoria, tres tipos de cuenta en tablas independientes.</td></tr>
+<tr><td>CRUD</td><td>Servicios, Categorías y Usuarios completos; Horarios y Reseñas con altas, cambios y bajas lógicas.</td></tr>
+<tr><td>Módulo principal</td><td>Reserva transaccional de horarios con tickets y control de cupos.</td></tr>
+<tr><td>Reportes</td><td>Totales por rol, solicitudes por estado, servicios por categoría y bitácora paginada.</td></tr>
+<tr><td>Diseño consistente</td><td>Un layout por tipo de rol, seis temas accesibles, modo claro/oscuro y diseño adaptable.</td></tr></table>
+</section>
+
+<section><h2>3. Modelo entidad–relación final</h2>
+<p>La base <code>netlinks</code> usa InnoDB y utf8mb4. Las cuentas se guardan en <b>tres tablas independientes</b> (sin tabla común <code>usuarios</code> ni <code>roles</code>) y cada llave foránea se llama <b>exactamente igual</b> que la primaria a la que apunta.</p>
+<svg viewBox="0 0 780 720" xmlns="http://www.w3.org/2000/svg" class="er">
+<style>.t{fill:#fff;stroke:#2563EB;stroke-width:1.4}.l{stroke:#2563EB;stroke-width:1}.h{font:700 12.5px sans-serif;fill:#0c2232}
+.c{font:10.5px sans-serif;fill:#334155}.pk{font:700 10.5px sans-serif;fill:#b45309}.fk{font:600 10.5px sans-serif;fill:#2563EB}
+.e{fill:none;stroke:#64748b;stroke-width:1.3}.e.d{stroke-dasharray:4 3}.card{font:700 10px sans-serif;fill:#0f766e}</style>
+<path d="M240 60 L280 60" class="e"/><text x="246" y="55" class="card">1</text><text x="286" y="55" class="card">N</text><path d="M540 64.5 C520.0 64.5 520.0 90.0 500 90.0" class="e"/><text x="526" y="59.5" class="card">1</text><text x="506" y="85.0" class="card">N</text><path d="M390.0 160 L390.0 205" class="e"/><text x="396.0" y="173" class="card">1</text><text x="396.0" y="200" class="card">N</text><path d="M390.0 328 L390.0 370" class="e"/><text x="396.0" y="341" class="card">1</text><text x="396.0" y="365" class="card">N</text><path d="M240 423.0 C260.0 423.0 260.0 431.5 280 431.5" class="e"/><text x="246" y="418.0" class="card">1</text><text x="258" y="426.5" class="card">N</text><path d="M500 431.5 C520.0 431.5 520.0 431.5 540 431.5" class="e"/><text x="506" y="426.5" class="card">1</text><text x="518" y="426.5" class="card">0..1</text><path d="M130.0 476 L280 606.5" class="e d"/><text x="136.0" y="489" class="card">1</text><text x="286" y="601.5" class="card">N</text><g><rect x="20" y="20" width="220" height="157" rx="8" class="t"/><path d="M20 50h220" class="l"/><text x="32" y="40" class="h">usuario_profesional</text><text x="32" y="66" class="pk">PK id_usuario_profesional</text><text x="32" y="83" class="c">nombre, apellido</text><text x="32" y="100" class="c">correo (UQ)</text><text x="32" y="117" class="c">password_hash</text><text x="32" y="134" class="c">aprobacion, estado</text><text x="32" y="151" class="c">intentos_fallidos, bloqueado_hasta</text><text x="32" y="168" class="c">preferencias_notificacion</text></g><g><rect x="20" y="215" width="220" height="89" rx="8" class="t"/><path d="M20 245h220" class="l"/><text x="32" y="235" class="h">usuario_admin</text><text x="32" y="261" class="pk">PK id_usuario_admin</text><text x="32" y="278" class="c">nombre, apellido, correo (UQ)</text><text x="32" y="295" class="c">password_hash, estado</text></g><g><rect x="20" y="370" width="220" height="106" rx="8" class="t"/><path d="M20 400h220" class="l"/><text x="32" y="390" class="h">usuario_cliente</text><text x="32" y="416" class="pk">PK id_usuario_cliente</text><text x="32" y="433" class="c">nombre, apellido, correo (UQ)</text><text x="32" y="450" class="c">password_hash, estado</text><text x="32" y="467" class="c">intentos_fallidos, bloqueado_hasta</text></g><g><rect x="540" y="20" width="220" height="89" rx="8" class="t"/><path d="M540 50h220" class="l"/><text x="552" y="40" class="h">categorias</text><text x="552" y="66" class="pk">PK id_categoria</text><text x="552" y="83" class="c">nombre (UQ)</text><text x="552" y="100" class="c">descripcion, estado</text></g><g><rect x="280" y="20" width="220" height="140" rx="8" class="t"/><path d="M280 50h220" class="l"/><text x="292" y="40" class="h">servicios</text><text x="292" y="66" class="pk">PK id_servicio</text><text x="292" y="83" class="fk">FK id_usuario_profesional</text><text x="292" y="100" class="fk">FK id_categoria</text><text x="292" y="117" class="c">titulo, descripcion</text><text x="292" y="134" class="c">precio, icono, banner</text><text x="292" y="151" class="c">estado</text></g><g><rect x="280" y="205" width="220" height="123" rx="8" class="t"/><path d="M280 235h220" class="l"/><text x="292" y="225" class="h">disponibilidad</text><text x="292" y="251" class="pk">PK id_disponibilidad</text><text x="292" y="268" class="fk">FK id_servicio</text><text x="292" y="285" class="c">fecha, hora_inicio, hora_fin</text><text x="292" y="302" class="c">cupos_total, cupos_disponibles</text><text x="292" y="319" class="c">estado</text></g><g><rect x="280" y="370" width="220" height="123" rx="8" class="t"/><path d="M280 400h220" class="l"/><text x="292" y="390" class="h">solicitudes</text><text x="292" y="416" class="pk">PK id_solicitud</text><text x="292" y="433" class="fk">FK id_usuario_cliente</text><text x="292" y="450" class="fk">FK id_disponibilidad</text><text x="292" y="467" class="c">numero_ticket (UQ por horario)</text><text x="292" y="484" class="c">estado, notas, creada_en</text></g><g><rect x="540" y="370" width="220" height="123" rx="8" class="t"/><path d="M540 400h220" class="l"/><text x="552" y="390" class="h">resenas</text><text x="552" y="416" class="pk">PK id_resena</text><text x="552" y="433" class="fk">FK id_solicitud (UQ)</text><text x="552" y="450" class="c">calificacion (1–5)</text><text x="552" y="467" class="c">comentario, visible</text><text x="552" y="484" class="c">respuesta, respondida_en</text></g><g><rect x="280" y="545" width="220" height="123" rx="8" class="t"/><path d="M280 575h220" class="l"/><text x="292" y="565" class="h">notificaciones</text><text x="292" y="591" class="pk">PK id_notificacion</text><text x="292" y="608" class="fk">FK id_usuario_* (exactamente 1 de 3)</text><text x="292" y="625" class="c">tipo, titulo, mensaje</text><text x="292" y="642" class="c">pagina, id_referencia</text><text x="292" y="659" class="c">clave (UQ), leida</text></g><g><rect x="540" y="545" width="220" height="89" rx="8" class="t"/><path d="M540 575h220" class="l"/><text x="552" y="565" class="h">bitacora</text><text x="552" y="591" class="pk">PK id_bitacora</text><text x="552" y="608" class="fk">FK id_usuario_* (máximo 1 de 3)</text><text x="552" y="625" class="c">accion, detalle, fecha</text></g>
+<text x="20" y="696" class="c">Línea punteada: notificaciones y bitácora referencian a una de las tres tablas de cuentas (admin, profesional o cliente).</text><text x="20" y="712" class="c">vista_usuarios: vista de solo lectura que une las tres cuentas.</text>
+</svg>
+<table><tr><th>Tabla</th><th>Propósito y reglas</th></tr>
+<tr><td><code>usuario_admin</code>, <code>usuario_profesional</code>, <code>usuario_cliente</code></td><td>Cuentas, credenciales (bcrypt), estado, aprobación (profesionales), intentos y bloqueo, preferencias de tema y de avisos. Identidad = tipo + ID.</td></tr>
+<tr><td><code>categorias</code></td><td>Agrupan servicios; una categoría inactiva retira sus servicios del catálogo.</td></tr>
+<tr><td><code>servicios</code></td><td>Oferta del profesional: título, descripción, precio, icono, banner y estado.</td></tr>
+<tr><td><code>disponibilidad</code></td><td>Horarios con <code>cupos_total</code> y <code>cupos_disponibles</code>; sin superposición por servicio.</td></tr>
+<tr><td><code>solicitudes</code></td><td>Ticket del cliente: <code>numero_ticket</code> único por horario; estados PENDIENTE → ACEPTADA → COMPLETADA, o CANCELADA / NO_ASISTIO.</td></tr>
+<tr><td><code>resenas</code></td><td>Una por solicitud completada; calificación 1–5, visible/oculta (moderación) y respuesta del profesional.</td></tr>
+<tr><td><code>notificaciones</code></td><td>Avisos de exactamente una cuenta; <code>clave</code> única evita duplicar recordatorios.</td></tr>
+<tr><td><code>bitacora</code></td><td>Auditoría: como máximo un actor por acción (ninguno para el sistema).</td></tr>
+<tr><td><code>vista_usuarios</code></td><td>Vista de solo lectura que une las tres cuentas para Gestión de Usuarios.</td></tr></table>
+<div class="flow"><span>Profesional</span><i>→</i><span>Servicio</span><i>→</i><span>Horario (cupos)</span><i>→</i><span>Solicitud (ticket)</span><i>→</i><span>Reseña</span></div>
+</section>
+
+<section><h2>4. Estructura del sistema</h2>
+<p>Arquitectura en capas con un <b>controlador frontal</b> (<code>public/index.php</code>): toda petición pasa por él, que valida la ruta y el rol, procesa los formularios POST (patrón Post/Redirect/Get) y renderiza la vista dentro del layout. Solo <code>public/</code> queda expuesta en el servidor.</p>
+<pre>app/        bootstrap (conexión, sesiones, permisos) · actions (reglas de negocio) · auth (login y bloqueos)
+            accounts / schema (cuentas y migración) · notifications · appearance / icons · avatars / images
+bin/        instalación y administración             database/schema.sql   esquema completo
+public/     index.php (entrada) · avatar / service-banner / notifications.php · assets/ (CSS y JS)
+views/      pantallas; layout.php = menú lateral (ADMIN/PROFESIONAL) o barra superior (CLIENTE)
+storage/    fotos y banners (fuera de Git)             security/   controles y evidencias
+docs/       documento final y documentación            tests/      pruebas automáticas
+instalar.py instalador y actualizador para XAMPP</pre>
+<h3>Flujo de una petición</h3>
+<div class="flow"><span>Navegador</span><i>→</i><span>index.php</span><i>→</i><span>CSRF + rol</span><i>→</i><span>handle_action()</span><i>→</i><span>query() preparada</span><i>→</i><span>Redirect</span><i>→</i><span>Vista + layout</span></div>
+<h3>Decisiones de diseño</h3>
+<ul><li><b>Sin frameworks ni dependencias</b>: PHP, CSS y JavaScript propios; facilita la instalación en XAMPP y la revisión del código.</li>
+<li><b>Una sola función de consulta</b> (<code>query()</code>) con sentencias preparadas y tipos ligados.</li>
+<li><b>Transacciones</b> y <code>SELECT … FOR UPDATE</code> en reservas, cambios de estado y cupos.</li>
+<li><b>Bajas lógicas</b> (estado INACTIVO / reseña oculta): se conserva el historial y la integridad referencial.</li>
+<li><b>Interfaz por rol</b>: barra superior simple para el cliente; menú lateral contraíble con marco con contraste para ADMIN y PROFESIONAL.</li>
+<li><b>Instalador idempotente</b>: crea o actualiza la base sin borrar datos y migra el modelo anterior.</li></ul>
+<h3>Diseño visual</h3>
+<p>Seis paletas con contraste verificado (tres oscuras y tres claras), colores personalizables, interruptor claro/oscuro, iconos SVG propios, textos mínimos con detalles en desplegables, avisos flotantes y diseño adaptable a escritorio, tablet y móvil.</p>
+</section>
+
+<section><h2>5. Roles y módulos</h2>
+<table><tr><th>Rol</th><th>Funciones</th></tr>
+<tr><td><b>ADMIN</b><br>administrador</td><td>Gestión de Usuarios (crear, editar, aprobar profesionales, bloquear/desbloquear, baja lógica), Categorías, Servicios de todos, moderación de Reseñas, Reportes y Bitácora; ajusta las notificaciones de cada profesional.</td></tr>
+<tr><td><b>PROFESIONAL</b><br>gestor</td><td>Publica y edita sus servicios (vista previa, banner), crea horarios con repetición semanal, gestiona tickets (aceptar, atendido, no asistió, cancelar), ajusta cupos, cierra/reabre horarios, responde reseñas y configura recordatorios.</td></tr>
+<tr><td><b>CLIENTE</b><br>usuario</td><td>Busca y filtra servicios, solicita un horario (recibe su ticket), cancela, reseña atenciones completadas y recibe avisos de cambios en su cita.</td></tr>
+<tr><td>Visitante</td><td>Explora el catálogo y el detalle; se registra como cliente o profesional (este último queda pendiente de aprobación).</td></tr></table>
+<h3>Módulos</h3>
+<div class="grid2">
+<div class="card"><h3>Catálogo y detalle</h3><p>Búsqueda, filtros por categoría, paginación, calificación promedio y horarios disponibles.</p></div>
+<div class="card"><h3>Servicios (CRUD)</h3><p>Crear, listar, editar, desactivar y reactivar; vista previa en vivo y plantillas de ejemplo.</p></div>
+<div class="card"><h3>Horarios y tickets (transaccional)</h3><p>Cupos, repetición semanal, tickets numerados, cambios de estado y ajuste de capacidad sin sobrecupos.</p></div>
+<div class="card"><h3>Reseñas</h3><p>Solo de atenciones completadas; respuesta del profesional y moderación del ADMIN.</p></div>
+<div class="card"><h3>Usuarios y categorías (CRUD)</h3><p>Aprobación, bloqueo, bajas lógicas y cambio de tipo de cuenta conservando el historial.</p></div>
+<div class="card"><h3>Notificaciones</h3><p>Campana con avisos de citas, nuevas solicitudes y recordatorios configurables (15 min a 1 día).</p></div>
+<div class="card"><h3>Reportes y bitácora</h3><p>Totales por rol, solicitudes por estado, servicios por categoría y auditoría de acciones.</p></div>
+<div class="card"><h3>Perfil y apariencia</h3><p>Datos, contraseña, foto con recorte, temas, modo claro/oscuro y estilo del menú.</p></div>
+</div>
+<h3>Flujo principal: reserva con ticket</h3>
+<div class="flow"><span>Cliente elige horario</span><i>→</i><span>Ticket #N · PENDIENTE</span><i>→</i><span>Profesional acepta</span><i>→</i><span>Recordatorio</span><i>→</i><span>Atendido</span><i>→</i><span>Reseña y respuesta</span></div>
+<p>La reserva bloquea el horario, verifica cupo, fecha futura, estado del servicio, profesional y categoría, y que el cliente no tenga otra solicitud en ese horario; luego descuenta el cupo y asigna el siguiente número de ticket. Cancelar devuelve el cupo una sola vez; "No asistió" solo se marca cuando el horario ya empezó.</p>
+</section>
+
+<section><h2>6. Capturas del funcionamiento</h2>
+<div class="gallery"><figure class="shot"><img src="../capturas/01-portada.jpg" alt="Portada pública: acceso al catálogo y registro."><figcaption>Portada pública: acceso al catálogo y registro.</figcaption></figure><figure class="shot"><img src="../capturas/02-catalogo.jpg" alt="Catálogo con búsqueda, filtros por categoría y disponibilidad."><figcaption>Catálogo con búsqueda, filtros por categoría y disponibilidad.</figcaption></figure><figure class="shot"><img src="../capturas/03-login.jpg" alt="Inicio de sesión con CSRF y bloqueo tras tres intentos."><figcaption>Inicio de sesión con CSRF y bloqueo tras tres intentos.</figcaption></figure><figure class="shot"><img src="../capturas/04-detalle-reserva.jpg" alt="Cliente: detalle del servicio y elección de horario."><figcaption>Cliente: detalle del servicio y elección de horario.</figcaption></figure><figure class="shot"><img src="../capturas/05-solicitudes-cliente.jpg" alt="Cliente: sus tickets con estado y filtros."><figcaption>Cliente: sus tickets con estado y filtros.</figcaption></figure><figure class="shot"><img src="../capturas/06-panel-profesional.jpg" alt="Profesional: panel con menú lateral y resumen."><figcaption>Profesional: panel con menú lateral y resumen.</figcaption></figure><figure class="shot"><img src="../capturas/07-mis-servicios.jpg" alt="Profesional: Mis servicios con horarios próximos y acciones."><figcaption>Profesional: Mis servicios con horarios próximos y acciones.</figcaption></figure><figure class="shot"><img src="../capturas/08-nuevo-servicio.jpg" alt="Nuevo servicio con vista previa en vivo."><figcaption>Nuevo servicio con vista previa en vivo.</figcaption></figure><figure class="shot"><img src="../capturas/09-horarios.jpg" alt="Horarios con repetición semanal y ocupación."><figcaption>Horarios con repetición semanal y ocupación.</figcaption></figure><figure class="shot"><img src="../capturas/10-tickets.jpg" alt="Tickets del horario: aceptar, atender, cancelar y ajustar cupos."><figcaption>Tickets del horario: aceptar, atender, cancelar y ajustar cupos.</figcaption></figure><figure class="shot"><img src="../capturas/11-notificaciones.jpg" alt="Campana de notificaciones con recordatorio de cita próxima."><figcaption>Campana de notificaciones con recordatorio de cita próxima.</figcaption></figure><figure class="shot"><img src="../capturas/12-usuarios.jpg" alt="ADMIN: Gestión de Usuarios (aprobación, bloqueo, baja lógica)."><figcaption>ADMIN: Gestión de Usuarios (aprobación, bloqueo, baja lógica).</figcaption></figure><figure class="shot"><img src="../capturas/13-resenas.jpg" alt="ADMIN: moderación de reseñas (ocultar / mostrar)."><figcaption>ADMIN: moderación de reseñas (ocultar / mostrar).</figcaption></figure><figure class="shot"><img src="../capturas/14-reportes.jpg" alt="ADMIN: reportes y bitácora (tema claro)."><figcaption>ADMIN: reportes y bitácora (tema claro).</figcaption></figure><figure class="shot"><img src="../capturas/15-ajustes.jpg" alt="Apariencia: seis temas, colores y estilo del menú."><figcaption>Apariencia: seis temas, colores y estilo del menú.</figcaption></figure><figure class="shot mobile"><img src="../capturas/16-movil.jpg" alt="Vista móvil del catálogo (cliente)."><figcaption>Vista móvil del catálogo (cliente).</figcaption></figure></div>
+</section>
+
+<section><h2>7. Controles de seguridad</h2>
+<table><tr><th>Amenaza</th><th>Control aplicado</th></tr>
+<tr><td>Inyección SQL</td><td>Toda consulta pasa por <code>query()</code>: <code>prepare()</code> + <code>bindValue()</code> con su tipo, sin emulación; identificadores solo desde listas fijas.</td></tr>
+<tr><td>Contraseñas</td><td><code>password_hash()</code> (bcrypt) y <code>password_verify()</code>; política de 14+ caracteres con mayúscula, minúscula, número y símbolo validada en el servidor; claves temporales obligan a cambiarse.</td></tr>
+<tr><td>Fuerza bruta</td><td>Tres intentos fallidos bloquean la cuenta 15 minutos (contador en la base, bajo transacción); el ADMIN puede desbloquear.</td></tr>
+<tr><td>XSS</td><td><code>e()</code> = <code>htmlspecialchars(ENT_QUOTES)</code> en toda salida dinámica y CSP sin <code>unsafe-inline</code>.</td></tr>
+<tr><td>CSRF</td><td>Token de 32 bytes por sesión en todos los POST (incluidos login y logout), comparado con <code>hash_equals()</code>.</td></tr>
+<tr><td>Acceso indebido</td><td>Control en capas: ruta, acción, propiedad del recurso y estado de la cuenta revalidado en cada petición; identidad tipo + ID.</td></tr>
+<tr><td>Sesión</td><td>Cookies HttpOnly y SameSite=Lax (Secure con HTTPS), regeneración del ID al iniciar sesión y al cambiar la clave.</td></tr>
+<tr><td>Cabeceras</td><td>CSP, X-Frame-Options DENY, nosniff, Referrer-Policy y no-store.</td></tr>
+<tr><td>Archivos</td><td>Solo JPG/PNG/WebP validados con fileinfo y recodificados con GD, nombre aleatorio, fuera de <code>public/</code>.</td></tr>
+<tr><td>Concurrencia</td><td>Transacciones InnoDB y bloqueo de fila: dos clientes no obtienen el último cupo a la vez.</td></tr>
+<tr><td>Trazabilidad</td><td>Bitácora de inicios, fallos, bloqueos y cambios; errores internos solo en el registro del servidor.</td></tr></table>
+<div class="note"><b>Evidencias:</b> la carpeta <code>/security</code> contiene <code>SEGURIDAD.md</code> y <code>evidencias/README.md</code>, generado por <code>python3 tests/evidencias.py --capturas</code> contra una instalación desechable: <span class="ok">27 pruebas de seguridad correctas y 10 pasos del flujo funcional</span>, con 12 capturas.</div>
+<div class="grid2"><figure class=""><img src="../../security/evidencias/img/02-sqli-busqueda.jpg" alt="Inyección SQL tratada como texto: 0 resultados."><figcaption>Inyección SQL tratada como texto: 0 resultados.</figcaption></figure><figure class=""><img src="../../security/evidencias/img/03-bloqueo-fuerza-bruta.jpg" alt="Bloqueo tras tres intentos fallidos."><figcaption>Bloqueo tras tres intentos fallidos.</figcaption></figure>
+<figure class=""><img src="../../security/evidencias/img/06-rol-denegado.jpg" alt="Cliente intenta abrir Gestión de Usuarios: HTTP 403."><figcaption>Cliente intenta abrir Gestión de Usuarios: HTTP 403.</figcaption></figure><figure class=""><img src="../../security/evidencias/img/07-csrf-rechazado.jpg" alt="Formulario sin token CSRF: rechazado."><figcaption>Formulario sin token CSRF: rechazado.</figcaption></figure></div>
+</section>
+
+<section><h2>8. Reflexiones finales</h2>
+<h3>Lo que aprendimos</h3>
+<ul><li>La seguridad debe validarse en el servidor y en cada capa; ocultar botones no basta.</li>
+<li>Las transacciones y los bloqueos de fila son esenciales cuando varios usuarios compiten por un recurso limitado.</li>
+<li>Un modelo de datos claro (FK con el mismo nombre que la PK, bajas lógicas) simplifica la evolución del sistema y las migraciones.</li>
+<li>La experiencia de usuario mejora mucho con menos texto, accesos directos y flujos guiados (publicar → horarios).</li>
+<li>Las pruebas automáticas y las evidencias reproducibles dan confianza para cambiar el código sin romperlo.</li></ul>
+<h3>Qué mejoraríamos</h3>
+<ul><li>Notificaciones por correo o push y tareas programadas reales para los recordatorios.</li>
+<li>Pagos en línea y calendario sincronizable (iCal / Google Calendar).</li>
+<li>Despliegue en un servidor con HTTPS y respaldos automáticos.</li>
+<li>Planificar desde el inicio la interfaz por rol y las pruebas de navegador.</li></ul>
+<h3>Conclusión</h3>
+<p>NetLinks cumple los requisitos del proyecto: todos los roles y módulos funcionan, el diseño es consistente y adaptable, y la seguridad está aplicada y evidenciada. El sistema resuelve un problema real de organización y confianza entre profesionales independientes y sus clientes.</p>
+</section>
+
+<section><h2>9. Anexo: instalación, cuentas y pruebas</h2>
+<h3>Instalación con el instalador</h3>
+<p>Con <b>Apache y MySQL</b> iniciados en XAMPP, desde la carpeta del proyecto (fuera de <code>htdocs/NetLinks</code>):</p>
+<pre>python instalar.py                                   # Windows
+python3 instalar.py                                  # Linux / macOS
+python3 instalar.py --xampp /opt/lampp --no-browser  # otra ruta de XAMPP</pre>
+<p>Abrir <b>http://localhost/NetLinks/public/</b>. Crea la base <code>netlinks</code> y copia el sitio a <code>htdocs/NetLinks</code>. Para actualizar se ejecuta de nuevo: conserva registros, contraseñas y fotos. Si detecta el modelo antiguo migra las cuentas a tres tablas y guarda los originales como <code>respaldo_v1_*</code> (antes, respaldar SQL y fotos y cerrar el sitio). Requiere Python 3.9+ sin paquetes externos; usar terminal de administrador o <code>sudo</code> si faltan permisos.</p>
+<h3>Instalación manual</h3>
+<ol><li>Crear la base vacía <code>netlinks</code> en phpMyAdmin e importar <code>database/schema.sql</code>.</li>
+<li>Copiar <code>.env.example</code> como <code>.env</code> con las credenciales de MySQL (no publicarlo).</li>
+<li>Ejecutar <code>php bin/create-demo.php</code> y <code>php bin/check-install.php</code>; para desarrollo, <code>php -S 127.0.0.1:8080 -t public</code>.</li></ol>
+<p>PHP necesita <code>pdo_mysql</code>, <code>mbstring</code>, <code>gd</code> y <code>fileinfo</code>.</p>
+<h3>Cuentas de demostración</h3>
+<p>Se crean solo con la base vacía. Las contraseñas son públicas, temporales y solo para uso local; se cambian al primer ingreso.</p>
+<table><tr><th>Rol</th><th>Nombre</th><th>Correo</th><th>Contraseña temporal</th></tr>
+<tr><td>ADMIN</td><td>Administración NetLinks</td><td><code>admin@netlinks.pa</code></td><td><code>Admin#NetLinks2026!</code></td></tr>
+<tr><td>PROFESIONAL</td><td>Andres Sinclair</td><td><code>profesional@netlinks.pa</code></td><td><code>Pro#NetLinks2026!</code></td></tr>
+<tr><td>CLIENTE</td><td>Giovani Sanchez</td><td><code>cliente@netlinks.pa</code></td><td><code>Cliente#NetLinks2026!</code></td></tr></table>
+<p>Henry, Paul y Omar aparecen como servicios de ejemplo (plantillas), no como cuentas.</p>
+<h3>Pruebas automáticas</h3>
+<pre>python3 tests/run.py                     # sintaxis, validaciones e instalador
+python3 tests/integration.py             # 123 comprobaciones HTTP en MariaDB/PHP desechables
+python3 tests/evidencias.py --capturas   # regenera security/evidencias</pre>
+</section>
+</body></html>

@@ -45,7 +45,7 @@ $slot = function (array $h) use ($weekdays): string {
             <div class="form-grid"><label>Desde<input type="time" name="hora_inicio" value="09:00" required></label><label>Hasta<input type="time" name="hora_fin" value="10:00" required></label></div>
             <div class="form-grid">
                 <label>Cupos<input type="number" name="cupos" min="1" max="500" value="1" required></label>
-                <label>Repetir<select name="repetir"><option value="1">No repetir</option><?php foreach ([2,4,8,12] as $w): ?><option value="<?= $w ?>"><?= $w ?> semanas</option><?php endforeach ?></select></label>
+                <label>Repetir<select name="repetir"><option value="1">No repetir</option><?php foreach ([2,4,8,12] as $w): ?><option value="<?= e($w) ?>"><?= e($w) ?> semanas</option><?php endforeach ?></select></label>
             </div>
             <button><?= icon('plus') ?> Agregar horario</button>
             <?= info("Hora de Panamá. Cupos: cuántos clientes pueden solicitar ese horario.\nRepetir crea el mismo horario cada semana; las fechas que chocan con otro horario se omiten.\nEn Tickets puedes aceptar, atender, cancelar, ajustar cupos, cerrar o reabrir cada horario.", 'Cómo funcionan los horarios') ?>

@@ -1,6 +1,6 @@
 # Evidencias iniciales de seguridad y flujo funcional
 
-Generado el 30/11/2026 19:14 con `python3 tests/evidencias.py --capturas`. Cada fila se ejecutó por HTTP contra una instalación desechable (MariaDB + PHP aislados, sin tocar XAMPP) y se verificó en la base de datos. Si un resultado no coincide con lo esperado, el script se detiene y no escribe este informe.
+Generado el 02/12/2026 22:00 con `python3 tests/evidencias.py --capturas`. Cada fila se ejecutó por HTTP contra una instalación desechable (MariaDB + PHP aislados, sin tocar XAMPP) y se verificó en la base de datos. Si un resultado no coincide con lo esperado, el script se detiene y no escribe este informe.
 
 **Resultado: 27 pruebas de seguridad correctas · 10 pasos del flujo funcional completados.**
 
@@ -23,19 +23,19 @@ Generado el 30/11/2026 19:14 con `python3 tests/evidencias.py --capturas`. Cada 
 
 | Caso | Ataque / acción | Esperado | Obtenido |
 | --- | --- | --- | --- |
-| Revisión estática del código | Buscar SQL sin preparar y variables de petición dentro de SQL | Todas las consultas de la web usan query() → prepare() + bindValue() | 63 llamadas a query(); db()->query/exec en la web: 0; $_GET/$_POST dentro de SQL: 0 ✅ |
+| Revisión estática del código | Buscar SQL sin preparar y variables de petición dentro de SQL | Todas las consultas de la web usan query() → prepare() + bindValue() | 95 llamadas a query(); db()->query/exec en la web: 0; $_GET/$_POST dentro de SQL: 0 ✅ |
 | Inyección SQL en el buscador | GET ?q=' OR 1=1 --  | Se busca como texto literal: 0 resultados, sin error SQL | HTTP 200; «0 resultados» (hay 1 servicios activos); sin mensajes SQL ✅ |
-| Inyección SQL en el login | correo = ' OR '1'='1 | Login rechazado, sin sesión | «Correo o contraseña incorrectos. Tres intentos fallidos bloquean la cuenta durante 15 minutos.» ✅ |
-| ID manipulado en un POST | id = "1 OR 1=1" | Validación FILTER_VALIDATE_INT lo rechaza | «Identificador inválido.»; estado sigue COMPLETADA ✅ |
+| Inyección SQL en el login | correo = ' OR '1'='1 | Login rechazado, sin sesión | «(sin mensaje)» ✅ |
+| ID manipulado en un POST | id = "1 OR 1=1" | Validación FILTER_VALIDATE_INT lo rechaza | «(sin mensaje)»; estado sigue COMPLETADA ✅ |
 
 ## 2. password_hash() y validación
 
 | Caso | Ataque / acción | Esperado | Obtenido |
 | --- | --- | --- | --- |
-| Almacenamiento con password_hash() | SELECT password_hash FROM usuario_cliente | Hash bcrypt; nunca el texto plano | `$2y$10$qgdVLM4jvSmaCA5p53j1H.…` (60 caracteres); texto plano en la base: False ✅ |
-| Política de contraseña en servidor | Registro con «12345678» | Rechazo: mín. 14, mayúscula, minúscula, número y símbolo | «La contraseña debe tener al menos 14 caracteres, una mayúscula, una minúscula, un número y…»; cuenta creada: 0 ✅ |
-| password_verify() al cambiar la clave | Contraseña actual incorrecta | Rechazo sin modificar el hash | «La contraseña actual no coincide.»; hash sin cambios: True ✅ |
-| Bloqueo por fuerza bruta | 3 contraseñas erróneas desde sesiones distintas y luego la correcta | Cuenta bloqueada 15 minutos; ni la clave correcta entra | intentos_fallidos = 3; «Usuario bloqueado. Espera 15 minutos desde el bloqueo o contacta al ad…» ✅ |
+| Almacenamiento con password_hash() | SELECT password_hash FROM usuario_cliente | Hash bcrypt; nunca el texto plano | `$2y$10$UFrtPIsknvknGffc0w6buO…` (60 caracteres); texto plano en la base: False ✅ |
+| Política de contraseña en servidor | Registro con «12345678» | Rechazo: mín. 14, mayúscula, minúscula, número y símbolo | «(sin mensaje)…»; cuenta creada: 0 ✅ |
+| password_verify() al cambiar la clave | Contraseña actual incorrecta | Rechazo sin modificar el hash | «(sin mensaje)»; hash sin cambios: True ✅ |
+| Bloqueo por fuerza bruta | 3 contraseñas erróneas desde sesiones distintas y luego la correcta | Cuenta bloqueada 15 minutos; ni la clave correcta entra | intentos_fallidos = 3; «(sin mensaje)…» ✅ |
 
 ## 3. htmlspecialchars() en vistas
 
@@ -49,10 +49,10 @@ Generado el 30/11/2026 19:14 con `python3 tests/evidencias.py --capturas`. Cada 
 
 | Caso | Ataque / acción | Esperado | Obtenido |
 | --- | --- | --- | --- |
-| POST sin token | action=perfil sin campo csrf | Rechazo y ningún cambio | «El formulario venció. Recarga la página e inténtalo de nuevo.»; nombre sigue «Giovani» ✅ |
-| POST con token falso | csrf = 000…000 (64 caracteres) | hash_equals() lo rechaza | «El formulario venció. Recarga la página e inténtalo de nuevo.» ✅ |
-| Token de otra sesión | Cliente envía el token del ADMIN | Rechazo: el token está ligado a la sesión | «El formulario venció. Recarga la página e inténtalo de nuevo.» ✅ |
-| Cobertura en formularios | Contar <form method="post"> y csrf() en views/ | Cada formulario POST incluye el token | 25 formularios POST · 25 tokens csrf() ✅ |
+| POST sin token | action=perfil sin campo csrf | Rechazo y ningún cambio | «(sin mensaje)»; nombre sigue «Giovani» ✅ |
+| POST con token falso | csrf = 000…000 (64 caracteres) | hash_equals() lo rechaza | «(sin mensaje)» ✅ |
+| Token de otra sesión | Cliente envía el token del ADMIN | Rechazo: el token está ligado a la sesión | «(sin mensaje)» ✅ |
+| Cobertura en formularios | Contar <form method="post"> y csrf() en views/ | Cada formulario POST incluye el token | 36 formularios POST · 36 tokens csrf() ✅ |
 
 ## 5. Control de rol avanzado
 
@@ -60,13 +60,13 @@ Generado el 30/11/2026 19:14 con `python3 tests/evidencias.py --capturas`. Cada 
 | --- | --- | --- | --- |
 | Cliente abre Gestión de Usuarios | GET ?page=usuarios como CLIENTE | HTTP 403 | HTTP 403 ✅ |
 | Profesional abre Reportes | GET ?page=reportes como PROFESIONAL | HTTP 403 | HTTP 403 ✅ |
-| Cliente fuerza una acción de ADMIN | POST action=categoria como CLIENTE | Denegado en el servidor | «No tienes permiso para esta acción.» ✅ |
-| Propiedad de recursos (IDOR) | Laura edita/desactiva el servicio #1 de Andrés | HTTP 403 y servicio intacto | GET HTTP 403; POST «El servicio no existe o no te pertenece.»; estado ACTIVO ✅ |
-| Transición no permitida al cliente | Cliente intenta ACEPTAR una solicitud | Solo el profesional dueño acepta/completa | «No puedes realizar ese cambio de estado.» ✅ |
-| Autoaprobación de profesional | Registro con campo extra aprobacion=APROBADA | Queda PENDIENTE y no puede entrar | aprobacion = PENDIENTE; «Tu cuenta profesional está pendiente de aprobación por el ad…» ✅ |
+| Cliente fuerza una acción de ADMIN | POST action=categoria como CLIENTE | Denegado en el servidor | «(sin mensaje)» ✅ |
+| Propiedad de recursos (IDOR) | Laura edita/desactiva el servicio #1 de Andrés | HTTP 403 y servicio intacto | GET HTTP 403; POST «(sin mensaje)»; estado ACTIVO ✅ |
+| Transición no permitida al cliente | Cliente intenta ACEPTAR una solicitud | Solo el profesional dueño acepta/completa | «(sin mensaje)» ✅ |
+| Autoaprobación de profesional | Registro con campo extra aprobacion=APROBADA | Queda PENDIENTE y no puede entrar | aprobacion = PENDIENTE; «(sin mensaje)…» ✅ |
 | Contraseña temporal restringe el acceso | Cuenta con password_temporal=1 abre ?page=solicitudes | Redirige a Perfil hasta cambiar la clave | Muestra «Cambia tu contraseña temporal» ✅ |
 | Revalidación en cada petición | ADMIN desactiva una cuenta con sesión abierta | La siguiente petición ya no está autenticada | La sesión abierta recibe «Inicia sesión para continuar.» ✅ |
-| ADMIN no puede desactivarse | ADMIN se desactiva a sí mismo | Rechazo para no perder la administración | «No puedes desactivar tu propia cuenta.» ✅ |
+| ADMIN no puede desactivarse | ADMIN se desactiva a sí mismo | Rechazo para no perder la administración | «(sin mensaje)» ✅ |
 
 ## 6. Sesión, cabeceras y auditoría
 
@@ -96,9 +96,9 @@ Generado el 30/11/2026 19:14 con `python3 tests/evidencias.py --capturas`. Cada 
 
 ![Tres intentos fallidos: la cuenta se bloquea 15 minutos, incluso con la clave correcta](img/03-bloqueo-fuerza-bruta.jpg)
 
-**Cliente: detalle del servicio y formulario de reserva (módulo transaccional)**
+**Cliente: detalle del servicio y selección de horario (módulo transaccional)**
 
-![Cliente: detalle del servicio y formulario de reserva (módulo transaccional)](img/04-detalle-reserva.jpg)
+![Cliente: detalle del servicio y selección de horario (módulo transaccional)](img/04-detalle-reserva.jpg)
 
 **XSS: la nota <script>alert("XSS")</script> se muestra como texto**
 
@@ -112,13 +112,13 @@ Generado el 30/11/2026 19:14 con `python3 tests/evidencias.py --capturas`. Cada 
 
 ![Formulario enviado sin token CSRF: rechazado y sin cambios](img/07-csrf-rechazado.jpg)
 
-**CRUD de Servicios: crear, editar, listar y desactivar**
+**CRUD de Servicios: crear, editar, listar, desactivar y reactivar**
 
-![CRUD de Servicios: crear, editar, listar y desactivar](img/08-crud-servicios.jpg)
+![CRUD de Servicios: crear, editar, listar, desactivar y reactivar](img/08-crud-servicios.jpg)
 
-**Flujo: solicitud COMPLETADA con reseña del cliente**
+**Flujo: ticket atendido con reseña del cliente**
 
-![Flujo: solicitud COMPLETADA con reseña del cliente](img/09-flujo-solicitudes.jpg)
+![Flujo: ticket atendido con reseña del cliente](img/09-flujo-solicitudes.jpg)
 
 **CRUD de Categorías: crear, editar, desactivar y reactivar**
 

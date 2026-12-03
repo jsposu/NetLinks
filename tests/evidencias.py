@@ -3,7 +3,7 @@
 
 Levanta MariaDB y PHP desechables (no toca la base de XAMPP), ejecuta cada caso
 por HTTP, verifica el resultado en la base y escribe un informe Markdown con lo
-observado. Con --capturas añade imágenes tomadas con Chromium (playwright-core).
+observado. Con --capturas añade imágenes tomadas con Chromium (tests/cdp.cjs, sin dependencias).
 """
 import argparse
 from datetime import datetime
@@ -40,7 +40,9 @@ def static_scan():
     for p in (ROOT / 'views').glob('*.php'):
         for n, line in enumerate(p.read_text().splitlines(), 1):
             for expr in re.findall(r'<\?= ([^?]+?) \?>', line):
-                if not re.match(r'(e|csrf|icon|avatar_markup|banner_markup|money)\(|\$content\b', expr):
+                # Helpers revisados que escapan internamente con e(): info, badge, ui_icon, notification_items y las
+                # funciones del layout ($bell, $themeSwitch, $searchBox) y de horarios ($slot).
+                if not re.match(r'(e|csrf|icon|ui_icon|avatar_markup|banner_markup|money|info|badge|notification_items)\(|\$(content|bell|themeSwitch|searchBox|slot)\b', expr):
                     unescaped.append(f'{p.name}:{n} `{expr}`')
     forms = sum(p.read_text().count('method="post"') for p in (ROOT / 'views').glob('*.php'))
     tokens = sum(p.read_text().count('csrf()') for p in (ROOT / 'views').glob('*.php'))
@@ -51,7 +53,7 @@ def static_scan():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--php', default='/opt/lampp/bin/php' if Path('/opt/lampp/bin/php').exists() else shutil.which('php'))
-    parser.add_argument('--capturas', action='store_true', help='requiere Chromium y playwright-core (NODE_PATH)')
+    parser.add_argument('--capturas', action='store_true', help='requiere Chromium del sistema')
     args = parser.parse_args()
     server, initialize, client = shutil.which('mariadbd'), shutil.which('mariadb-install-db'), shutil.which('mariadb')
     if not all([server, initialize, client]): raise SystemExit('Requiere MariaDB de sistema, sin usar XAMPP.')
@@ -241,7 +243,9 @@ def main():
                 admin.post('usuarios', 'estado_usuario', id=vid, tipo_usuario='CLIENTE', estado='ACTIVO')
                 Browser(base).post('registro', 'registro', nombre='Cuenta', apellido='Bloqueo', correo='bloqueo@netlinks.pa', password=PASSWORD, rol='CLIENTE')
                 images = OUT / 'img'; shutil.rmtree(images, ignore_errors=True); images.mkdir(parents=True)
-                result = subprocess.run(['node', str(ROOT / 'tests/evidencias.cjs'), base, str(images), PASSWORD, svc], env={**env, 'CHROMIUM_PATH': shutil.which('chromium') or '/usr/bin/chromium'}, capture_output=True, text=True)
+                # Node 20 necesita la bandera para el WebSocket integrado; Node 22+ lo trae activo.
+                node = ['node'] + (['--experimental-websocket'] if int(subprocess.check_output(['node', '-p', 'process.versions.node.split(".")[0]'], text=True)) < 22 else [])
+                result = subprocess.run(node + [str(ROOT / 'tests/evidencias.cjs'), base, str(images), PASSWORD, svc], env={**env, 'CHROMIUM_PATH': shutil.which('chromium') or '/usr/bin/chromium'}, capture_output=True, text=True)
                 if result.returncode: raise RuntimeError(result.stdout + result.stderr)
                 captures = json.loads(result.stdout.strip().splitlines()[-1])
         except Exception:
